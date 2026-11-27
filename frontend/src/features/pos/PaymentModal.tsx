@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { DollarSign, Smartphone, CreditCard, X, Printer, CheckCircle2, CloudUpload } from 'lucide-react';
-import { ventaService } from '../../services/api';
+import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
+import { DollarSign, Smartphone, CreditCard, X, Printer, CheckCircle2, CloudUpload, AlertTriangle } from 'lucide-react';
+import { formatApiError, ventaService } from '../../services/api';
 import { useCartStore } from '../../stores/useCartStore';
 import { VentaResponse } from '../../types/venta';
 
@@ -10,18 +11,39 @@ interface PaymentModalProps {
   onSaleSuccess?: () => void;
 }
 
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `pos-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onSaleSuccess }) => {
   const { items, getTotal, clearCart } = useCartStore();
   const [metodo, setMetodo] = useState<'efectivo' | 'yape_plin' | 'tarjeta'>('efectivo');
   const [montoPagado, setMontoPagado] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [uncertainCommit, setUncertainCommit] = useState(false);
   const [ticketVenta, setTicketVenta] = useState<VentaResponse | null>(null);
   const [ticketItems, setTicketItems] = useState<{ nombre: string; cantidad: number; subtotal: number }[]>([]);
   const [s3Status, setS3Status] = useState<string | null>(null);
   const [backingUpS3, setBackingUpS3] = useState(false);
 
+  // Clave estable para este intento de carrito: evita duplicar cobros ante reconexión o estado incierto
+  const idempotencyRef = useRef<string | null>(null);
+  const cartFingerprint = items.map((i) => `${i.producto.id}:${i.cantidad}`).join('|');
+  const prevFingerprintRef = useRef<string>('');
+
   const total = getTotal();
+
+  useEffect(() => {
+    if (cartFingerprint !== prevFingerprintRef.current) {
+      prevFingerprintRef.current = cartFingerprint;
+      idempotencyRef.current = cartFingerprint ? generateIdempotencyKey() : null;
+      setUncertainCommit(false);
+    }
+  }, [cartFingerprint]);
 
   useEffect(() => {
     if (isOpen && !ticketVenta) {
@@ -29,8 +51,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
       setMontoPagado(total);
       setError(null);
       setS3Status(null);
+      if (!idempotencyRef.current && items.length > 0) {
+        idempotencyRef.current = generateIdempotencyKey();
+      }
     }
-  }, [isOpen, total, ticketVenta]);
+  }, [isOpen, total, ticketVenta, items.length]);
 
   if (!isOpen) return null;
 
@@ -43,6 +68,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
       setError('El monto pagado en efectivo no puede ser menor al total.');
       return;
     }
+
+    const idemKey = idempotencyRef.current || generateIdempotencyKey();
+    idempotencyRef.current = idemKey;
 
     setLoading(true);
     try {
@@ -63,13 +91,19 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
         items: itemsPayload,
       };
 
-      const res = await ventaService.checkout(payload);
+      // Sin reintentos automáticos: ante fallo recuperable se preserva el carrito y su clave idempotente
+      const res = await ventaService.checkout(payload, idemKey);
       setTicketItems(cachedTicketItems);
       setTicketVenta(res);
+      setUncertainCommit(false);
+      idempotencyRef.current = null;
       clearCart();
       onSaleSuccess?.();
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Error al procesar la venta en caja.');
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err) && (!err.response || err.response.data?.code === 'COMMIT_UNCERTAIN')) {
+        setUncertainCommit(true);
+      }
+      setError(formatApiError(err, 'Error al procesar la venta en caja.'));
     } finally {
       setLoading(false);
     }
@@ -80,9 +114,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
     setBackingUpS3(true);
     try {
       const res = await ventaService.backupReceiptS3(ticketVenta.venta_id);
-      setS3Status(`Respaldado (${res.storage}): ${res.s3_key}`);
-    } catch {
-      setS3Status('No se pudo respaldar el comprobante.');
+      setS3Status(`Comprobante almacenado (${res.storage}): ${res.s3_key}`);
+    } catch (err: unknown) {
+      setS3Status(formatApiError(err, 'No se pudo respaldar el comprobante (la venta ya está confirmada).'));
     } finally {
       setBackingUpS3(false);
     }
@@ -99,14 +133,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
       <div className="bg-[#141416] rounded-card border border-white/[0.12] max-w-lg w-full p-7 animate-pop text-white">
-        {/* Cabecera */}
         <div className="flex justify-between items-center pb-4 border-b border-white/[0.08] mb-5">
           <div>
             <h3 className="font-extrabold text-lg tracking-tight text-white">
               {ticketVenta ? 'Venta Completada' : 'Finalizar Venta'}
             </h3>
             <p className="text-xs text-[#8E8E93] mt-0.5">
-              {ticketVenta ? 'Comprobante emitido exitosamente' : 'Seleccione el método de pago y registre el cobro'}
+              {ticketVenta
+                ? 'Comprobante emitido exitosamente'
+                : 'Seleccione el método de pago y registre el cobro'}
             </p>
           </div>
           <button
@@ -123,9 +158,17 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
           </div>
         )}
 
+        {uncertainCommit && !ticketVenta && (
+          <div className="mb-4 p-3 bg-[#FFD21F]/15 border border-[#FFD21F]/30 rounded-xl text-[#FFD21F] text-xs leading-relaxed flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Estado de conexión incierto: revise primero la pestaña <strong>Ventas</strong> para verificar si el ticket fue emitido. Su carrito sigue intacto y protegido contra cobro duplicado.
+            </span>
+          </div>
+        )}
+
         {!ticketVenta ? (
           <div className="space-y-5">
-            {/* 3 Métodos de pago en píldoras FinPoint */}
             <div className="grid grid-cols-3 gap-2.5">
               <button
                 type="button"
@@ -170,7 +213,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
               </button>
             </div>
 
-            {/* Total Grande */}
             <div className="bg-[#1C1C1F] rounded-tile border border-white/[0.06] text-center py-5">
               <span className="text-xs font-semibold text-[#8E8E93] uppercase tracking-wider">
                 Total a Pagar
@@ -180,7 +222,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
               </div>
             </div>
 
-            {/* Efectivo Inputs */}
             {metodo === 'efectivo' && (
               <div className="space-y-3">
                 <div>
@@ -197,7 +238,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
                   />
                 </div>
 
-                {/* Billetes rápidos */}
                 <div className="flex gap-1.5 justify-center flex-wrap">
                   {quickBills.map((b) => (
                     <button
@@ -218,7 +258,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
                   </button>
                 </div>
 
-                {/* Vuelto */}
                 <div className="flex justify-between items-center p-3.5 rounded-tile bg-[#1C1C1F] border border-white/[0.06]">
                   <span className="text-xs text-[#8E8E93] font-semibold">
                     {saldoInsuficiente ? 'Faltante:' : 'Vuelto a Entregar:'}
@@ -236,7 +275,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
               </div>
             )}
 
-            {/* Acciones */}
             <div className="flex gap-3 pt-2">
               <button
                 type="button"
@@ -256,7 +294,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onS
             </div>
           </div>
         ) : (
-          /* Pop-up de Venta Realizada con Éxito */
           <div className="space-y-4">
             <div className="p-4 rounded-tile bg-[#34D399]/15 border border-[#34D399]/30 flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[#34D399] text-black flex items-center justify-center shrink-0">

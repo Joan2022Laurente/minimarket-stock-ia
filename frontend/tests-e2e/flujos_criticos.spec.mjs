@@ -1,19 +1,22 @@
 /**
  * frontend/tests-e2e/flujos_criticos.spec.mjs
- * Suite E2E reproducible con Playwright para los flujos críticos de Minimarket El Buen Vecino:
- * 1. Login rápido como Admin y verificación de sesión
+ * Suite E2E reproducible con Playwright sobre fixtures aislados de laboratorio:
+ * 1. Login con credencial explícita de prueba (sin botones demo en el bundle)
  * 2. Venta en POS -> Apertura de Modal -> Cobro -> Pop-up "¡Venta realizada con éxito!"
  * 3. Inventario -> Apertura de modal Nuevo Producto + Kardex actualizado
  * 4. Historial de Ventas -> Filtro por fecha + Detalle de ticket
- * 5. Predicciones IA -> Botón Reentrenar Modelo (LightGBM) + 28 filas renderizadas
+ * 5. Predicciones IA -> Ejecución controlada en laboratorio + 28 filas renderizadas
  */
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://127.0.0.1:5173';
+const E2E_ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin.fixture@test.invalid';
+const E2E_ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'FixtureAdmin#Init001!';
 
 export async function runCriticalFlows(page) {
-  // 1. Login como Administrador
+  // 1. Login como Administrador sin botones demo predefinidos
   await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Admin/i }).click();
+  await page.locator('input[type="email"]').fill(E2E_ADMIN_EMAIL);
+  await page.locator('input[type="password"]').fill(E2E_ADMIN_PASSWORD);
   await page.locator('form button[type="submit"]').click();
   await page.waitForURL(`${BASE_URL}/`, { timeout: 10000 });
 
@@ -39,7 +42,7 @@ export async function runCriticalFlows(page) {
   await page.locator('text=Comprobante de Venta').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
-  // 5. Flujo Predicciones IA + Reentrenar
+  // 5. Flujo Predicciones IA en modo laboratorio
   await page.goto(`${BASE_URL}/predicciones`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /Reentrenar Modelo/i }).click();
   await page.locator('text=Modelo LightGBM reentrenado con éxito').waitFor({ state: 'visible', timeout: 10000 });
