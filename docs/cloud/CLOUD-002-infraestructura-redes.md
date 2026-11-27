@@ -1,6 +1,6 @@
 # CLOUD-002 — Infraestructura y redes AWS
 
-CLOUD-002A implementó y validó Terraform para Demo. CLOUD-002B confirmó la cuenta de Index Zero con STS y generó el plan real de solo lectura. Al iniciar CLOUD-002C ya existían los 12 recursos gestionados y el estado local. Se comprobó la red en AWS y el plan de convergencia devolvió cero cambios. El cierre queda pendiente de confirmar el origen del aprovisionamiento detectado y la custodia del estado.
+CLOUD-002A implementó y validó Terraform para Demo. CLOUD-002B confirmó la cuenta de Index Zero con STS y generó el plan real de solo lectura. CLOUD-002C queda técnicamente cerrada tras conciliar los 12 recursos existentes, verificar la transferencia del estado y su respaldo, completar el contrato privado de red y obtener cero acciones en el plan final. La confirmación de MFA de AWS Builder ID queda pendiente para futuras escrituras AWS.
 
 ## Arquitectura en Ohio
 
@@ -44,17 +44,23 @@ El costo directo previsto de la fase de red es **USD 0 al mes** para VPC, dos su
 
 Single-AZ y una sola futura EC2 condicionan disponibilidad. Validar capacidad de 2 GiB, créditos CPU Standard, latencia hasta Supabase, concurrencia y estabilidad de la IP pública. Una SCP o un límite de cuenta puede restringir operaciones aunque el plan local y el esquema sean válidos.
 
-## Aprobación de CLOUD-002C
+## Procedencia y cierre de CLOUD-002C
 
-El binario de CLOUD-002B se conserva como evidencia. Su punto de partida era un estado vacío, así que queda invalidado para aplicar sobre el estado encontrado. La verificación de CLOUD-002C efectuó lecturas y ningún aprovisionamiento. Cualquier futuro plan con cambios requiere revisión, confirmación de MFA y aprobación explícita.
+El operador confirmó que un compañero autorizado aplicó el plan histórico de CLOUD-002B desde la estación Windows `USER` y autorizó conservar los 12 recursos. CloudTrail correlacionó los identificadores del estado con eventos de una misma sesión `AssumedRole` y el cliente Terraform `1.17.2` con AWS Provider `6.74.0`. La atribución al compañero proviene del operador. `JENNIFER` realizó las comprobaciones de lectura posteriores al aprovisionamiento. El binario histórico se conserva exclusivamente como evidencia privada invalidada para futuras aplicaciones.
 
-1. Identificar al operador que custodiará el estado. Confirmar la cuenta en consola y por STS, sesión temporal, Ohio y ausencia de conflictos con estado o inventario.
-2. Revisar el plan privado y su evidencia sanitizada. Aceptar solo la red y el SG, con los 12 recursos previstos y sin actualizaciones ni eliminaciones. Mantener EC2, IAM, S3, endpoints, NAT, EIP, DNS y aplicaciones para sus iniciativas.
-3. Conservar el resumen aprobado y acordar una ventana con el operador. Solicitar la autorización explícita de CLOUD-002C. Después de ejecutar una fase autorizada, comprobar rutas y asociaciones, atributos de DNS/IPv4 y el conjunto efectivo de reglas antes de entregar los identificadores reales a DevOps.
+El plan final refrescó los 12 recursos en Ohio y devolvió código `0`, con cero altas, cambios o destrucciones. El contrato `infra/aws/infrastructure-contract.local.json` usa los outputs reales e indica la red efectiva. Git ignora el archivo. La AZ `us-east-2a` se documenta aquí porque el esquema v1 carece de una clave para ella. El preflight validó la red y devolvió `3` por dependencias pendientes de EC2, EBS, acceso, S3, DNS, Supabase y GHCR.
+
+## Custodia y recuperación
+
+El responsable actual custodia el estado desde `JENNIFER`, única estación autorizada. Coordinar las operaciones con un solo operador a la vez y conservar el bloqueo local. Una copia anterior en `USER`, si se conserva, es evidencia privada fuera de operación. El checkout validado reside bajo OneDrive. Antes de futuras escrituras, el custodio debe verificar una única copia operativa en un directorio privado fuera de sincronización y retirar el checkout sincronizado de la operación.
+
+- Conservar respaldos versionados como `terraform-<fecha-y-hora-UTC>.tfstate` bajo `$env:USERPROFILE\CloudStateBackups\BuenVecino\demo\`. En esta transferencia se verificaron la ACL exclusiva del custodio, la ubicación fuera del repositorio y de OneDrive, y la coincidencia SHA-256 con el original. El cifrado del volumen queda por acreditar.
+- Generar y verificar otro respaldo después de cada modificación autorizada de infraestructura. Conservar los respaldos previos en privado, junto con el registro de fecha, SHA-256, lineage y serial. Las copias y sus metadatos de recuperación se conservan fuera de Git y de canales públicos.
+- Para recuperar, suspender las operaciones Terraform, seleccionar el respaldo verificado correspondiente a la última operación autorizada y cotejar SHA-256, lineage, serial e inventario. Validar la copia en un directorio privado aislado y confirmar cuenta y región antes de ejecutar un plan de lectura. Una sustitución del estado operativo requiere autorización explícita del custodio y preservar el original para investigación.
 
 ## Roadmap de Cloud
 
-**CLOUD-003** deberá reutilizar el estado local custodiado y los outputs de la VPC, subredes y SG para integrar IAM, S3 y EC2 sin recrear la red. Antes de abrir esa fase, conciliar el origen de los recursos, respaldar el estado en privado y completar el contrato DevOps con los outputs verificados. Evaluar las dependencias y la protección de datos persistentes al diseñar el ciclo de vida.
+**CLOUD-003** deberá reutilizar el estado local custodiado y los outputs de la VPC, subredes y SG para integrar IAM, S3 y EC2. Queda habilitado el trabajo local de CLOUD-003A/B y sus pruebas simuladas. Las futuras escrituras AWS requieren confirmar MFA de AWS Builder ID, establecer la copia operativa fuera de sincronización y obtener las aprobaciones de la fase. Evaluar las dependencias y la protección de datos persistentes al diseñar el ciclo de vida.
 
 **CLOUD-008 — Automatización del ciclo de vida y FinOps.** Iniciativa futura para el script `infra/scripts/cloud.ps1`, con los comandos `deploy`, `start`, `stop`, `status`, `restart`, `backup` y `destroy`.
 

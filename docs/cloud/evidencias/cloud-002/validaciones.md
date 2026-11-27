@@ -73,4 +73,55 @@ La decisión al cierre de CLOUD-002B era **GO para revisión humana**. La revisi
 | Respaldo y contrato DevOps | NOT RUN. Pendientes de conciliar la procedencia y custodia del estado. |
 | Costos | USD 0 al mes de costo directo previsto para la red observada. [Precios de Amazon VPC](https://aws.amazon.com/vpc/pricing/) |
 
-**NO-GO para aplicar el binario de CLOUD-002B o iniciar CLOUD-003.** Conservar el estado actual y el binario como evidencia. Confirmar con el operador la procedencia de la red, el custodio y MFA antes de cerrar CLOUD-002C.
+La decisión al cierre de esta verificación inicial era **NO-GO para aplicar el binario de CLOUD-002B o iniciar CLOUD-003**. La transferencia y la decisión vigente se registran a continuación.
+
+## CLOUD-002C — Transferencia y cierre técnico
+
+El operador confirmó que un compañero autorizado ejecutó Terraform desde Windows `USER` usando el plan privado histórico de CLOUD-002B. Autorizó conservar la infraestructura y asumió la custodia desde Windows `JENNIFER`. CloudTrail identificó llamadas de una misma sesión `AssumedRole` con Terraform `1.17.2` y AWS Provider `6.74.0`. La identidad de la persona y la autorización provienen de la confirmación del operador. La sesión de cierre realizó lecturas AWS y verificaciones locales.
+
+### Procedencia auditada
+
+| Fecha y hora UTC | Hora Perú (UTC−05:00) | Eventos cotejados con el estado |
+|---|---|---|
+| 2026-11-27 12:35:56 | 07:35:56 | `CreateVpc` para la VPC de Demo. |
+| 2026-11-27 12:35:58 | 07:35:58 | Dos `CreateSubnet`, dos `CreateRouteTable`, `CreateInternetGateway` y `AttachInternetGateway`. |
+| 2026-11-27 12:35:59 | 07:35:59 | Dos `AssociateRouteTable`, `CreateRoute` para la ruta pública y `CreateSecurityGroup`. |
+| 2026-11-27 12:36:00 | 07:36:00 | Dos `RevokeSecurityGroupEgress` para el egress predeterminado. Una llamada exitosa y otra con `InvalidPermission.NotFound`. |
+| 2026-11-27 12:36:01 | 07:36:01 | Dos `AuthorizeSecurityGroupEgress` para las reglas TCP/443 y TCP/5432. |
+
+La auditoría regional previa consultó los 11 tipos de eventos sin bloqueo por SCP. `CreateTags` devolvió cero eventos. Las etiquetas en las nueve solicitudes de creación cotejadas coincidieron con las registradas en el estado.
+
+### Verificación del cierre
+
+| Control | Resultado |
+|---|---|
+| Estación y revisión | Windows `JENNIFER`, `infra/aws-demo`, `2841195`. AWS CLI `2.42.4`, Terraform `1.17.2` para Windows AMD64, AWS Provider `6.74.0` y Python `3.13.14`. |
+| Cuenta y región | `buenvecino-tf` disponible. STS, `expected_account_id` y el propietario de los recursos registrados coincidieron en la cuenta `********8899`. Ohio `us-east-2`, AZ `us-east-2a`. |
+| Estado local | Workspace `default`, formato 4, lineage válido y preservado, serial 13. `terraform state list` confirmó 12 instancias administradas y una fuente de datos. Git ignora el estado. El SHA-256 coincidió con el de la auditoría anterior, antes y después de las verificaciones. Sin bloqueo residual. |
+| Inventario | Una VPC, dos subredes, un IGW, dos tablas de rutas, dos asociaciones, una ruta pública, un SG y dos reglas de salida. El plan refrescó las 12 direcciones del estado. La API de EC2 confirmó los identificadores y atributos de las dos reglas y cero reglas de entrada. |
+| Custodia y operación exclusiva | `JENNIFER` es la estación autorizada. Cualquier copia de `USER` queda retirada de uso operativo por política. Su presencia física en la otra máquina queda sin verificar. Una sola operación Terraform a la vez con bloqueo local. El checkout bajo OneDrive requiere habilitar una única copia operativa fuera de sincronización antes de futuras escrituras. |
+| Respaldo privado | Copia versionada a las `17:46:35 UTC` bajo `$env:USERPROFILE\CloudStateBackups\BuenVecino\demo\`. ACL exclusiva del custodio y SHA-256 idéntico: `bdedcaf881f85e04e2318b37a63dbbe6d086017a20b476653a383122461b7050`. Copia fuera del repositorio y de las raíces de OneDrive comprobadas. Cifrado del volumen sin verificar. [Política de respaldo y recuperación](../../CLOUD-002-infraestructura-redes.md#custodia-y-recuperación) |
+| Contrato DevOps | `infra/aws/infrastructure-contract.local.json` creado a partir de la plantilla v1 y completado con región y campos de red. La AZ se verificó vía output y se documenta arriba. `git check-ignore` confirmó la exclusión del contrato. |
+| Formato y validación | `terraform fmt -check -recursive`, `terraform validate` y `terraform state list` devolvieron `0`. |
+| Preflight | 11 pruebas de regresión aprobadas. `--contract-only` devolvió `3` esperado, con `PASS` en `aws` y `network`, cero `FAIL` y `BLOCKED` para EC2, EBS, acceso, S3, DNS, Supabase y GHCR. IMDSv2 y DNS/TLS reales quedan `NOT RUN`. |
+| Convergencia final | `terraform plan -input=false -detailed-exitcode` devolvió `0`, con **0 altas, 0 cambios y 0 destrucciones**. El primer intento devolvió `1` antes del refresco. La repetición con AWS CLI disponible en el `PATH` del proceso de credenciales completó las lecturas. |
+| Diagnóstico de refresco | El diagnóstico `-refresh-only` devolvió `2` por dos atributos agregados del estado local, `egress` en el SG y `route` en la tabla pública. Reflejan las reglas y la ruta gestionadas por recursos independientes. El plan normal refrescó los 12 recursos y confirmó cero acciones. El SHA-256 del estado activo se preservó. |
+| Plan histórico | Binario privado de CLOUD-002B conservado con su hash histórico. Invalidado para cualquier futura aplicación. |
+| MFA | AWS Builder ID pendiente de confirmación. El MFA de root es un control independiente. |
+
+Para repetir las comprobaciones desde la raíz del repositorio en la estación autorizada, con AWS CLI y Terraform en `PATH`:
+
+```powershell
+$demo = 'infra/environments/demo'
+$contract = 'infra/aws/infrastructure-contract.local.json'
+terraform fmt -check -recursive
+terraform "-chdir=$demo" validate
+terraform "-chdir=$demo" state list
+terraform "-chdir=$demo" plan -input=false -detailed-exitcode
+$planExit = $LASTEXITCODE
+python -B -m unittest discover -s deploy/tests -p test_ec2_preflight.py -v
+python -B deploy/scripts/ec2_preflight.py --contract $contract --contract-only
+$contractExit = $LASTEXITCODE
+```
+
+**CLOUD-002C cerrada técnicamente. GO para planificación local y pruebas simuladas de CLOUD-003A/B. NO-GO para escrituras AWS** hasta confirmar MFA de AWS Builder ID, habilitar la copia operativa fuera de sincronización y obtener las aprobaciones explícitas de la fase.
