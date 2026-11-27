@@ -30,6 +30,6 @@ terraform version
 aws configure list-profiles
 ```
 
-El checkout validado está bajo una raíz configurada de OneDrive. Antes de cualquier futura escritura AWS con Terraform, habilitar una única copia operativa autorizada fuera de carpetas sincronizadas, verificar su integridad y retirar de la operación el checkout sincronizado. El respaldo de esta transferencia reside fuera del repositorio y de las raíces de OneDrive conocidas. [Custodia y recuperación de CLOUD-002](CLOUD-002-infraestructura-redes.md#custodia-y-recuperación)
+En CLOUD-003B el operador confirmó que el checkout actual de `JENNIFER` es la única copia operativa autorizada. El componente histórico `OneDrive` de la ruta no corresponde a sincronización activa. La comprobación local no encontró un proceso OneDrive en ejecución ni una raíz registrada que coincidiera con el checkout. Se mantiene el backend local en su ubicación original y el respaldo privado separado. [Custodia y recuperación de CLOUD-002](CLOUD-002-infraestructura-redes.md#custodia-y-recuperación)
 
 El handoff de INIT-001 aporta los contratos de la aplicación y sus gates. La migración 004, el alta de usuarios, la verificación PostgreSQL `verify-full`, la revisión de PBKDF2 y vulnerabilidades residuales, y el ensayo de AWS/S3/GHCR/HTTPS/rendimiento siguen pendientes para exposición pública. [Handoff INIT-001](../devops/INIT-001-handoff-produccion.md) · [CLOUD-002](CLOUD-002-infraestructura-redes.md)

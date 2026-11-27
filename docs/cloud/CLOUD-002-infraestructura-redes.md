@@ -52,7 +52,7 @@ El plan final refrescó los 12 recursos en Ohio y devolvió código `0`, con cer
 
 ## Custodia y recuperación
 
-El responsable actual custodia el estado desde `JENNIFER`, única estación autorizada. Coordinar las operaciones con un solo operador a la vez y conservar el bloqueo local. Una copia anterior en `USER`, si se conserva, es evidencia privada fuera de operación. El checkout validado reside bajo OneDrive. Antes de futuras escrituras, el custodio debe verificar una única copia operativa en un directorio privado fuera de sincronización y retirar el checkout sincronizado de la operación.
+El responsable actual custodia el estado desde `JENNIFER`, única estación autorizada. Coordinar las operaciones con un solo operador a la vez y conservar el bloqueo local. Una copia anterior en `USER`, si se conserva, es evidencia privada fuera de operación. En CLOUD-003B el operador confirmó que el checkout actual es la única copia operativa, que el nombre histórico de OneDrive no corresponde a sincronización activa y que no hubo traslado. Se conserva el backend local y se verifica el estado y su respaldo antes y después de una operación Terraform. [Verificación de custodia](CLOUD-003-identidad-almacenamiento.md#custodia-y-plan-real-de-cloud-003b)
 
 - Conservar respaldos versionados como `terraform-<fecha-y-hora-UTC>.tfstate` bajo `$env:USERPROFILE\CloudStateBackups\BuenVecino\demo\`. En esta transferencia se verificaron la ACL exclusiva del custodio, la ubicación fuera del repositorio y de OneDrive, y la coincidencia SHA-256 con el original. El cifrado del volumen queda por acreditar.
 - Generar y verificar otro respaldo después de cada modificación autorizada de infraestructura. Conservar los respaldos previos en privado, junto con el registro de fecha, SHA-256, lineage y serial. Las copias y sus metadatos de recuperación se conservan fuera de Git y de canales públicos.
@@ -60,7 +60,7 @@ El responsable actual custodia el estado desde `JENNIFER`, única estación auto
 
 ## Roadmap de Cloud
 
-**CLOUD-003** deberá reutilizar el estado local custodiado y los outputs de la VPC, subredes y SG para integrar IAM, S3 y EC2. Queda habilitado el trabajo local de CLOUD-003A/B y sus pruebas simuladas. Las futuras escrituras AWS requieren confirmar MFA de AWS Builder ID, establecer la copia operativa fuera de sincronización y obtener las aprobaciones de la fase. Evaluar las dependencias y la protección de datos persistentes al diseñar el ciclo de vida.
+**CLOUD-003** reutiliza el estado local custodiado y los outputs de la VPC, subredes y SG para preparar IAM y S3. El operador ratificó la ubicación operativa en CLOUD-003B. Las futuras escrituras AWS requieren confirmar MFA de AWS Builder ID y obtener las aprobaciones de la fase. Evaluar las dependencias y la protección de datos persistentes al diseñar el ciclo de vida.
 
 **CLOUD-008 — Automatización del ciclo de vida y FinOps.** Iniciativa futura para el script `infra/scripts/cloud.ps1`, con los comandos `deploy`, `start`, `stop`, `status`, `restart`, `backup` y `destroy`.
 
