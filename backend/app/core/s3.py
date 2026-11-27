@@ -1,33 +1,102 @@
 """
 backend/app/core/s3.py
-Cliente de integración con Amazon S3 para respaldos de base de datos y modelos.
+Cliente de almacenamiento de objetos privados (imágenes de catálogo, comprobantes y artefactos ML).
+Separa el bucket de objetos (AWS_S3_OBJECTS_BUCKET) del bucket de respaldos (AWS_S3_BACKUP_BUCKET),
+elimina el fallback local silencioso en producción y no altera métricas de respaldo de BD.
 """
-import os
+from __future__ import annotations
+
 import json
-import time
 import logging
+import os
+import re
+import secrets
+import time
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional, Tuple
+
 import boto3
-from botocore.exceptions import ClientError, NoCredentialsError
+from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
+
 from app.core.config import settings
-from app.core.metrics import BACKUP_LAST_SUCCESS_TIMESTAMP
 
 logger = logging.getLogger(__name__)
 LOCAL_UPLOADS_DIR = Path(__file__).resolve().parent.parent.parent / "uploads"
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_RECEIPT_BYTES = 512 * 1024
+SAFE_KEY_RE = re.compile(r"^(productos|comprobantes|ml-models)/[A-Za-z0-9_./-]+$")
+
+
+class StorageUnavailableError(Exception):
+    """Indisponibilidad del almacenamiento auxiliar de objetos (HTTP 503 sin fallback productivo)."""
+
+    status_code: int = 503
+    error_code: str = "STORAGE_UNAVAILABLE"
+
+    def __init__(
+        self,
+        public_message: str = "El servicio de almacenamiento de objetos no está disponible temporalmente.",
+    ) -> None:
+        super().__init__(public_message)
+        self.public_message = public_message
+
+
+def validate_image_content(content: bytes, declared_content_type: Optional[str]) -> Tuple[str, str]:
+    """Valida tamaño, tipo MIME declarado y firma binaria real (magic bytes) de imágenes permitidas."""
+    if not content:
+        raise ValueError("El archivo de imagen está vacío.")
+    if len(content) > MAX_IMAGE_BYTES:
+        raise ValueError("La imagen excede el tamaño máximo permitido de 5 MB.")
+
+    detected: Optional[Tuple[str, str]] = None
+    if content.startswith(b"\xff\xd8\xff"):
+        detected = ("image/jpeg", ".jpg")
+    elif content.startswith(b"\x89PNG\r\n\x1a\n"):
+        detected = ("image/png", ".png")
+    elif len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        detected = ("image/webp", ".webp")
+
+    if detected is None:
+        raise ValueError("Contenido binario inválido. Solo se aceptan imágenes reales JPG, PNG o WEBP.")
+
+    detected_mime, ext = detected
+    normalized_declared = (declared_content_type or "").split(";", 1)[0].strip().lower()
+    if normalized_declared and normalized_declared != detected_mime:
+        raise ValueError("El Content-Type declarado no coincide con el formato real de la imagen.")
+
+    return detected_mime, ext
+
+
+def _validate_s3_key(s3_key: str) -> str:
+    clean = s3_key.strip().lstrip("/")
+    if not SAFE_KEY_RE.fullmatch(clean) or ".." in clean.split("/"):
+        raise ValueError("Clave de objeto inválida o fuera de los prefijos autorizados.")
+    return clean
 
 
 class S3Service:
-    def __init__(self):
-        self.bucket = settings.AWS_S3_BACKUP_BUCKET
-        self.region = settings.AWS_REGION
-        self._client = None
+    def __init__(self) -> None:
+        self._client: Any = None
 
     @property
-    def client(self):
-        """Inicializa el cliente de S3 (soporta IAM Instance Profile y credenciales explícitas)."""
+    def objects_bucket(self) -> str:
+        return settings.AWS_S3_OBJECTS_BUCKET.strip()
+
+    @property
+    def region(self) -> str:
+        return settings.AWS_REGION.strip()
+
+    @property
+    def storage_mode(self) -> str:
+        if settings.is_production:
+            return "s3"
+        return settings.FILE_STORAGE_MODE
+
+    @property
+    def client(self) -> Any:
+        """Inicializa el cliente S3 (IAM Instance Profile en EC2; sin credenciales estáticas en producción)."""
         if self._client is None:
-            if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
+            if not settings.is_production and settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
                 self._client = boto3.client(
                     "s3",
                     region_name=self.region,
@@ -35,113 +104,189 @@ class S3Service:
                     aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
                 )
             else:
-                # Usa credenciales automáticas de IAM Instance Profile en EC2
                 self._client = boto3.client("s3", region_name=self.region)
         return self._client
 
-    def upload_file(self, local_path: str, s3_key: str, metadata: Optional[dict] = None) -> bool:
-        """Sube un archivo local a Amazon S3 y actualiza la métrica de observabilidad."""
-        if not os.path.exists(local_path):
-            logger.error(f"Archivo local no existe: {local_path}")
-            return False
-
-        extra_args = {}
-        if metadata:
-            extra_args["Metadata"] = {k: str(v) for k, v in metadata.items()}
-
-        try:
-            logger.info(f"Subiendo {local_path} a s3://{self.bucket}/{s3_key}")
-            self.client.upload_file(local_path, self.bucket, s3_key, ExtraArgs=extra_args)
-            BACKUP_LAST_SUCCESS_TIMESTAMP.set(time.time())
-            logger.info(f"Subida exitosa: {s3_key}")
-            return True
-        except (ClientError, NoCredentialsError) as e:
-            logger.warning(f"No se pudo subir a S3 (modo simulación / sin credenciales): {e}")
-            return False
-
-    def upload_model_artifact(self, model_path: str) -> bool:
-        """Sube el artefacto serializado del modelo LightGBM (.joblib) a S3."""
-        timestamp = time.strftime("%Y%m%d_%H%M%S")
-        s3_key = f"ml-models/model_{timestamp}.joblib"
-        latest_key = "ml-models/model_latest.joblib"
-        success = self.upload_file(model_path, s3_key)
-        if success:
-            self.upload_file(model_path, latest_key)
-        return success
+    def _local_path_for(self, s3_key: str) -> Path:
+        safe_key = _validate_s3_key(s3_key)
+        base = LOCAL_UPLOADS_DIR.resolve()
+        target = (base / safe_key).resolve()
+        if not target.is_relative_to(base):
+            raise ValueError("Ruta local fuera del directorio aislado.")
+        return target
 
     def upload_bytes(
         self,
         data: bytes,
         s3_key: str,
         content_type: str = "application/octet-stream",
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
-        Sube contenido binario (imágenes de productos o comprobantes) a Amazon S3.
-        En entornos locales sin credenciales AWS, persiste en almacenamiento fallback local
-        para mantener trazabilidad y pruebas funcionales consistentes.
+        Almacena objetos privados según FILE_STORAGE_MODE:
+        - s3: obligatorio en producción, cifrado AES256, sin ACL públicas ni fallback local.
+        - local: permitido únicamente de forma explícita en development/test.
         """
-        extra_args: Dict[str, Any] = {"ContentType": content_type}
+        safe_key = _validate_s3_key(s3_key)
+        mode = self.storage_mode
+
+        if mode == "disabled":
+            raise StorageUnavailableError("El almacenamiento de objetos está deshabilitado en este entorno.")
+
+        if mode == "local":
+            target_path = self._local_path_for(safe_key)
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.write_bytes(data)
+            return {
+                "success": True,
+                "storage": "local_dev",
+                "s3_key": safe_key,
+            }
+
+        bucket = self.objects_bucket
+        if not bucket:
+            raise StorageUnavailableError()
+
+        extra_args: Dict[str, Any] = {
+            "ContentType": content_type,
+            "ServerSideEncryption": "AES256",
+        }
         if metadata:
-            extra_args["Metadata"] = {k: str(v) for k, v in metadata.items()}
+            extra_args["Metadata"] = {str(k): str(v) for k, v in metadata.items()}
 
         try:
             self.client.put_object(
-                Bucket=self.bucket,
-                Key=s3_key,
+                Bucket=bucket,
+                Key=safe_key,
                 Body=data,
-                **extra_args
+                **extra_args,
             )
-            BACKUP_LAST_SUCCESS_TIMESTAMP.set(time.time())
-            url = f"https://{self.bucket}.s3.{self.region}.amazonaws.com/{s3_key}"
-            return {"success": True, "storage": "s3", "s3_key": s3_key, "url": url}
-        except (ClientError, NoCredentialsError) as e:
-            logger.warning(f"S3 en modo simulación local para {s3_key}: {e}")
-            target_path = LOCAL_UPLOADS_DIR / s3_key
-            target_path.parent.mkdir(parents=True, exist_ok=True)
-            target_path.write_bytes(data)
-            BACKUP_LAST_SUCCESS_TIMESTAMP.set(time.time())
             return {
                 "success": True,
-                "storage": "local_fallback",
-                "s3_key": s3_key,
-                "url": f"/uploads/{s3_key}"
+                "storage": "s3",
+                "s3_key": safe_key,
             }
+        except (ClientError, NoCredentialsError, BotoCoreError, OSError) as exc:
+            logger.error("Fallo almacenando objeto privado %s en S3: %s", safe_key, exc.__class__.__name__)
+            raise StorageUnavailableError() from None
+
+    def get_object_bytes(self, s3_key: str) -> Tuple[bytes, str]:
+        """Recupera un objeto privado autorizado desde S3 o el fixture local explícito."""
+        safe_key = _validate_s3_key(s3_key)
+        mode = self.storage_mode
+
+        if mode == "disabled":
+            raise StorageUnavailableError("El almacenamiento de objetos está deshabilitado en este entorno.")
+
+        if mode == "local":
+            target_path = self._local_path_for(safe_key)
+            if not target_path.is_file():
+                raise FileNotFoundError(safe_key)
+            ext = target_path.suffix.lower()
+            content_type = {
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".png": "image/png",
+                ".webp": "image/webp",
+                ".json": "application/json",
+            }.get(ext, "application/octet-stream")
+            return target_path.read_bytes(), content_type
+
+        bucket = self.objects_bucket
+        if not bucket:
+            raise StorageUnavailableError()
+
+        try:
+            response = self.client.get_object(Bucket=bucket, Key=safe_key)
+            body = response["Body"].read()
+            content_type = response.get("ContentType") or "application/octet-stream"
+            return body, content_type
+        except ClientError as exc:
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            if code in {"NoSuchKey", "404", "NotFound"}:
+                raise FileNotFoundError(safe_key) from None
+            logger.error("Fallo leyendo objeto privado %s en S3 (%s)", safe_key, code or exc.__class__.__name__)
+            raise StorageUnavailableError() from None
+        except (NoCredentialsError, BotoCoreError, OSError) as exc:
+            logger.error("S3 no disponible al leer %s: %s", safe_key, exc.__class__.__name__)
+            raise StorageUnavailableError() from None
+
+    def generate_presigned_url(self, s3_key: str, expires_in: Optional[int] = None) -> Optional[str]:
+        """Genera una URL firmada temporal bajo demanda en modo S3 (jamás para persistir en BD)."""
+        safe_key = _validate_s3_key(s3_key)
+        if self.storage_mode != "s3":
+            return None
+        bucket = self.objects_bucket
+        if not bucket:
+            raise StorageUnavailableError()
+        ttl = expires_in or settings.S3_PRESIGNED_URL_EXPIRE_SECONDS
+        try:
+            return str(
+                self.client.generate_presigned_url(
+                    "get_object",
+                    Params={"Bucket": bucket, "Key": safe_key},
+                    ExpiresIn=ttl,
+                )
+            )
+        except (ClientError, NoCredentialsError, BotoCoreError) as exc:
+            logger.error("No se pudo firmar URL temporal para %s: %s", safe_key, exc.__class__.__name__)
+            raise StorageUnavailableError() from None
 
     def upload_product_image(
         self,
         producto_id: int,
         filename: str,
         content: bytes,
-        content_type: str
+        content_type: Optional[str],
     ) -> Dict[str, Any]:
-        """Almacena la imagen de un producto en productos/<id>/<timestamp>_<ext>."""
-        ext = os.path.splitext(filename)[1].lower() or ".jpg"
+        """Valida contenido real y almacena imagen privada en productos/<id>/."""
+        validated_mime, ext = validate_image_content(content, content_type)
         ts = int(time.time())
-        s3_key = f"productos/{producto_id}/img_{ts}{ext}"
-        return self.upload_bytes(
+        rand = secrets.token_hex(6)
+        s3_key = f"productos/{int(producto_id)}/img_{ts}_{rand}{ext}"
+        res = self.upload_bytes(
             data=content,
             s3_key=s3_key,
-            content_type=content_type,
-            metadata={"producto_id": producto_id, "tipo": "imagen_producto"}
+            content_type=validated_mime,
+            metadata={"producto_id": int(producto_id), "tipo": "imagen_producto"},
         )
+        return {**res, "content_type": validated_mime}
 
     def upload_sale_receipt(
         self,
         venta_id: int,
         numero_ticket: str,
-        ticket_payload: Dict[str, Any]
+        ticket_payload: Dict[str, Any],
     ) -> Dict[str, Any]:
-        """Respalda el comprobante electrónico de venta en JSON dentro de comprobantes/."""
-        safe_ticket = numero_ticket.replace("/", "-")
-        s3_key = f"comprobantes/{safe_ticket}_id{venta_id}.json"
+        """Almacena el comprobante electrónico privado en comprobantes/ sin URL pública."""
+        safe_ticket = re.sub(r"[^A-Za-z0-9_-]", "-", numero_ticket)[:40] or "ticket"
+        s3_key = f"comprobantes/venta_{int(venta_id)}_{safe_ticket}.json"
         body = json.dumps(ticket_payload, default=str, ensure_ascii=False, indent=2).encode("utf-8")
+        if len(body) > MAX_RECEIPT_BYTES:
+            raise ValueError("El comprobante excede el tamaño máximo permitido.")
         return self.upload_bytes(
             data=body,
             s3_key=s3_key,
             content_type="application/json",
-            metadata={"venta_id": venta_id, "numero_ticket": numero_ticket, "tipo": "comprobante"}
+            metadata={"venta_id": int(venta_id), "numero_ticket": safe_ticket, "tipo": "comprobante"},
         )
+
+    def upload_model_artifact(self, model_path: str) -> bool:
+        """Respalda de forma auxiliar el artefacto .joblib en el bucket de objetos sin afectar métricas de BD."""
+        if not os.path.isfile(model_path):
+            logger.warning("Artefacto ML no encontrado en %s", model_path)
+            return False
+        if self.storage_mode == "disabled":
+            return False
+        try:
+            data = Path(model_path).read_bytes()
+            timestamp = time.strftime("%Y%m%d_%H%M%S")
+            self.upload_bytes(data=data, s3_key=f"ml-models/model_{timestamp}.joblib")
+            self.upload_bytes(data=data, s3_key="ml-models/model_latest.joblib")
+            return True
+        except (StorageUnavailableError, OSError, ValueError) as exc:
+            logger.warning("Respaldo auxiliar de artefacto ML omitido: %s", exc.__class__.__name__)
+            return False
 
 
 s3_service = S3Service()
