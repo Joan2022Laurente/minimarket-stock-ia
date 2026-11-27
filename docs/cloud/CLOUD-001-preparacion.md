@@ -7,7 +7,7 @@
 | Regiones | AWS Demo en Ohio (`us-east-2`). Supabase en Virginia (`us-east-1`). |
 | Presupuesto existente | USD 10 por mes, con consumo real al 50 %, pronóstico al 80 % y consumo real al 100 %, según verificación anterior reportada por el operador. |
 | Free Plan y créditos | Activo en la última comprobación reportada. Saldo histórico confirmado de USD 120, sin comprobación de saldo en CLOUD-002. |
-| MFA de AWS Builder ID | Pendiente de confirmación humana. Las escrituras AWS permanecen bloqueadas. Las lecturas, el diseño local y las pruebas simuladas pueden continuar. Verificar MFA en Builder ID por separado del usuario root de AWS. |
+| MFA de AWS Builder ID | El operador confirmó que está sin configurar. Autorizó una excepción interna temporal limitada a CLOUD-003. Registrar y revisar el riesgo residual antes del despliegue público. El MFA de Builder ID se verifica por separado del usuario root de AWS. |
 | GitHub | El push anterior devolvió HTTP 403. El trabajo local y la planificación pueden continuar. |
 
 Usar el perfil temporal para las lecturas AWS en Ohio y conservar la VPC predeterminada. Las SCP y permisos efectivos delimitan las consultas disponibles. Escalar cualquier rechazo con la operación fallida y su código. [Restricciones de SCP](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html)

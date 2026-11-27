@@ -1,6 +1,6 @@
 # ADR 0006 — IAM runtime y S3 persistente de Demo
 
-**Estado.** Decisión implementada en HCL para CLOUD-003A. Aprovisionamiento pendiente de aprobación.
+**Estado.** Decisión implementada y verificada en AWS durante CLOUD-003C. El rol y los dos buckets están disponibles para la futura EC2. El uso desde la instancia y la recuperación con fixtures quedan para CLOUD-004/005.
 
 ## Contexto
 
