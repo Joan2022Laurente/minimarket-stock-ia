@@ -45,3 +45,13 @@ module "iam" {
   }
   tags = local.project_tags
 }
+
+module "compute" {
+  source = "../../modules/compute"
+
+  ami_id                = var.compute_ami_id
+  subnet_id             = module.vpc.public_subnet_id
+  security_group_id     = module.security.security_group_id
+  instance_profile_name = module.iam.ec2_instance_profile_name
+  tags                  = local.project_tags
+}

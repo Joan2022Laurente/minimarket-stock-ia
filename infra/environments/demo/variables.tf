@@ -74,6 +74,13 @@ variable "s3_bucket_suffix" {
   }
 }
 
+variable "compute_ami_id" {
+  description = "AMI Canonical Ubuntu 24.04 AMD64 seleccionada en Ohio. Revisar un plan nuevo antes de actualizarla."
+  type        = string
+  default     = "ami-09cdee81def788c75"
+  nullable    = false
+}
+
 variable "s3_noncurrent_expiration_days" {
   description = "Ventana optativa de versiones no vigentes, sujeta a aprobar costos y recuperación."
   type        = number

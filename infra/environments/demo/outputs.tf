@@ -97,3 +97,23 @@ output "backups_bucket_arn" {
   description = "ARN del bucket de respaldos Demo."
   value       = module.storage.backups_bucket_arn
 }
+
+output "ec2_instance_id" {
+  description = "Identificador EC2 de Demo."
+  value       = module.compute.instance_id
+}
+
+output "ec2_public_ipv4" {
+  description = "IPv4 pública dinámica de la instancia."
+  value       = module.compute.public_ipv4
+}
+
+output "ec2_ami_id" {
+  description = "AMI Ubuntu seleccionada."
+  value       = module.compute.ami_id
+}
+
+output "ec2_root_volume_id" {
+  description = "EBS raíz de la instancia."
+  value       = module.compute.root_volume_id
+}
