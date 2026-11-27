@@ -1,7 +1,7 @@
 # ADR 0001: Adopción de AWS (EC2 Graviton2 t4g.small) vía GitHub Student Developer Pack
 
 ## Estado
-Aprobado
+Sustituido por [ADR 0005](0005-aws-ohio-amd64-terraform.md) para la infraestructura académica Demo.
 
 ## Contexto
 El diseño original del proyecto contemplaba el uso de Oracle Cloud Infrastructure (OCI) Always Free (Ampere A1 Flex: 4 OCPU, 24 GB RAM). No obstante, en las regiones de Sudamérica (São Paulo y Santiago) existe escasez recurrente de capacidad disponible (*Out of capacity*), y la opción alternativa de 1 GB de RAM (`E2.1.Micro`) no soporta la carga concurrente de FastAPI, React, Caddy, Prometheus, Grafana y cAdvisor sin provocar caídas por falta de memoria (OOM Killer).

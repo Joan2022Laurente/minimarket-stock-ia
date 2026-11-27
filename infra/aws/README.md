@@ -1,6 +1,16 @@
 # Contrato AWS para El Buen Vecino
 
-Cloud debe entregar los datos del laboratorio antes de abrir acceso. [Plantilla JSON](infrastructure-contract.example.json) contiene `null` para los datos pendientes. Guardar la copia aprobada en el canal restringido del equipo. Una copia local del mismo esquema puede llamarse `infrastructure-contract.local.json` y está excluida de Git. Guardar PEM, DSN, tokens, credenciales y archivos libpq por separado.
+Cloud debe entregar los datos del laboratorio antes de abrir acceso. La plantilla combina parámetros del diseño Demo y campos pendientes en `null`, incluidos los identificadores de los recursos por aprovisionar. Conserva el esquema v1 que exige preflight. Guardar la copia aprobada como `infrastructure-contract.local.json` en el canal restringido del equipo. Git excluye esa ruta local. Guardar PEM, DSN, tokens, credenciales y archivos libpq por separado. [Plantilla JSON](infrastructure-contract.example.json) · [Terraform Demo](../environments/demo/README.md)
+
+## Handoff para la EC2 futura
+
+Tras el aprovisionamiento autorizado, completar el contrato con outputs reales y contrastarlos mediante las consultas indicadas abajo. La subred de alojamiento prevista es la pública y la administración será por SSM. Cloudflare y `buenvecino.omarlab.dev` forman parte del diseño futuro. Registrar el hostname aprobado y datos de GHCR tras validar DNS, visibilidad e imágenes AMD64 por digest.
+
+- El backend requiere `DATABASE_URL` del rol `app_runtime`; el CLI administrativo recibe `ADMIN_DATABASE_URL` del rol `app_user_admin` solo durante la operación autorizada. Confirmar Supabase Session Pooler en Virginia por TCP/5432 y TLS `verify-full` con el host y CA correctos. La migración 004 y el aprovisionamiento de usuarios siguen pendientes en Supabase real.
+- El backend usa `AWS_S3_OBJECTS_BUCKET` y el backup del host `AWS_S3_BACKUP_BUCKET`, con permisos mínimos por prefijo, Instance Profile e IMDSv2. Validar el hop limit 2 desde el bridge Docker. Si ambos procesos comparten perfil y alcanzan IMDS, nombres y variables separados no aíslan permisos efectivos. Evaluar identidades y alcance en CLOUD-003.
+- Mantener los entornos separados por componente y el frontend Nginx en el puerto interno 8080. Verificar `/ready` antes de promover el despliegue. [Handoff INIT-001](../../docs/devops/INIT-001-handoff-produccion.md) · [Gobernanza de entornos](../../docs/configuracion-entornos.md)
+
+## Verificaciones del contrato
 
 | Grupo | Fuente que debe contrastar Cloud | Criterio |
 |---|---|---|

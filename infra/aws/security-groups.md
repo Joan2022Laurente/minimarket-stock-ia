@@ -1,4 +1,19 @@
-# Acceso y redes de INIT-007
+# Acceso y redes de AWS
+
+## Perímetro Terraform Demo
+
+`buenvecino-ec2-sg` pertenece a la VPC personalizada y tiene cero reglas de ingreso. Los puertos 22, 80, 443, 8000, 8080, 3000, 9090 y 9100 quedan cerrados de entrada. Caddy y Grafana se verifican primero por túnel SSM. La publicación HTTP/HTTPS requiere una iniciativa y autorización posteriores.
+
+| Salida IPv4 | Destino | Uso |
+|---|---|---|
+| TCP 443 | `0.0.0.0/0` | TLS para SSM, API de AWS, S3 y GHCR. |
+| TCP 5432 | `0.0.0.0/0` | Supabase Session Pooler con CA y hostname verificados mediante `verify-full`. |
+
+Los endpoints externos tienen DNS e IP variables y el SG acepta CIDR, prefix list o referencias a otros SG, no FQDN. Estas dos reglas limitan protocolo y puerto. El destino amplio permite conexiones a cualquier IPv4 en esos puertos y no filtra por proveedor. El resolver de Amazon VPC (`169.254.169.253` o `10.42.0.2`) resuelve DNS de forma nativa y no requiere una regla explícita al puerto 53. TCP/80 de salida queda cerrado. La futura preparación del host debe verificar que los repositorios de paquetes de la AMI escogida puedan operar por HTTPS antes de iniciar instalaciones. [Reglas de SG](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html) · [AmazonProvidedDNS](https://docs.aws.amazon.com/vpc/latest/userguide/AmazonDNS-concepts.html)
+
+El proveedor revoca al crear el SG la salida abierta inicial de AWS. Las dos reglas se gestionan como recursos independientes. En CLOUD-002C habrá que cotejar `DescribeSecurityGroupRules` con ese conjunto exacto. AWS también crea un SG predeterminado *dentro* de la nueva VPC. La futura ENI debe usar el SG personalizado y la revisión debe comprobar la unión efectiva de todos los SG asociados. [Comportamiento de `aws_security_group`](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/security_group)
+
+## Referencia operativa de INIT-007
 
 | Fase | Entrada a EC2 | Publicación Docker |
 |---|---|---|

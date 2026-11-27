@@ -2,51 +2,51 @@
   "schema_version": 1,
   "scope": "private-laboratory",
   "aws": {
-    "region": null,
-    "budget_limit_monthly": null,
-    "budget_currency": null,
-    "budget_alerts_configured": null
+    "region": "us-east-2",
+    "budget_limit_monthly": 10,
+    "budget_currency": "USD",
+    "budget_alerts_configured": true
   },
   "ec2": {
     "instance_id": null,
-    "instance_type": null,
+    "instance_type": "t3.small",
     "ami_id": null,
-    "architecture": null,
-    "os_id": null,
-    "os_version": null,
-    "vcpus": null,
-    "ram_mib": null,
+    "architecture": "amd64",
+    "os_id": "ubuntu",
+    "os_version": "24.04",
+    "vcpus": 2,
+    "ram_mib": 2048,
     "min_available_disk_gib": null
   },
   "ebs": {
     "volume_id": null,
-    "capacity_gib": null,
-    "type": null,
-    "encrypted": null
+    "capacity_gib": 30,
+    "type": "gp3",
+    "encrypted": true
   },
   "network": {
     "vpc_id": null,
-    "vpc_cidr": null,
+    "vpc_cidr": "10.42.0.0/16",
     "subnet_id": null,
-    "subnet_cidr": null,
-    "subnet_kind": null,
+    "subnet_cidr": "10.42.1.0/24",
+    "subnet_kind": "public",
     "private_subnet_id": null,
     "internet_gateway_id": null,
     "route_table_id": null,
     "security_group_ids": null,
-    "lab_ingress": null,
+    "lab_ingress": [],
     "egress_reviewed": null
   },
   "access": {
-    "method": null,
+    "method": "ssm",
     "ssh_admin_cidr": null,
     "public_ipv4": null,
-    "imds_http_tokens": null,
+    "imds_http_tokens": "required",
     "instance_profile_arn": null
   },
   "s3": {
     "backup_lab_bucket": null,
-    "region": null,
+    "region": "us-east-2",
     "block_public_access": null,
     "encryption": null,
     "versioning": null,
@@ -54,12 +54,12 @@
   },
   "dns": {
     "approved_hostname": null,
-    "provider": null
+    "provider": "Cloudflare"
   },
   "supabase": {
     "host": null,
-    "mode": null,
-    "port": null
+    "mode": "session-pooler",
+    "port": 5432
   },
   "ghcr": {
     "repository": null,
