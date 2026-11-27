@@ -7,6 +7,8 @@ locals {
     Institution = "UTP"
     Year        = "2026"
   })
+
+  s3_bucket_suffix = var.s3_bucket_suffix == null ? nonsensitive(substr(sha256("buenvecino/demo/${var.aws_region}/${var.expected_account_id}"), 0, 16)) : var.s3_bucket_suffix
 }
 
 module "vpc" {
@@ -24,4 +26,22 @@ module "security" {
 
   vpc_id = module.vpc.vpc_id
   name   = var.names.security_group
+}
+
+module "storage" {
+  source = "../../modules/storage"
+
+  bucket_suffix              = local.s3_bucket_suffix
+  noncurrent_expiration_days = var.s3_noncurrent_expiration_days
+  tags                       = local.project_tags
+}
+
+module "iam" {
+  source = "../../modules/iam"
+
+  bucket_arns = {
+    objects = module.storage.objects_bucket_arn
+    backups = module.storage.backups_bucket_arn
+  }
+  tags = local.project_tags
 }

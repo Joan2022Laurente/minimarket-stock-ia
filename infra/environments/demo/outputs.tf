@@ -57,3 +57,43 @@ output "aws_region" {
   description = "Región AWS del entorno Demo."
   value       = var.aws_region
 }
+
+output "ec2_role_name" {
+  description = "Nombre del rol IAM de la futura EC2."
+  value       = module.iam.ec2_role_name
+}
+
+output "ec2_role_arn" {
+  description = "ARN del rol IAM de la futura EC2."
+  value       = module.iam.ec2_role_arn
+}
+
+output "ec2_instance_profile_name" {
+  description = "Nombre del perfil IAM de la futura EC2."
+  value       = module.iam.ec2_instance_profile_name
+}
+
+output "ec2_instance_profile_arn" {
+  description = "ARN del perfil IAM para el contrato DevOps posterior."
+  value       = module.iam.ec2_instance_profile_arn
+}
+
+output "objects_bucket_name" {
+  description = "Nombre del bucket de imágenes y comprobantes del backend."
+  value       = module.storage.objects_bucket_name
+}
+
+output "objects_bucket_arn" {
+  description = "ARN del bucket de objetos Demo."
+  value       = module.storage.objects_bucket_arn
+}
+
+output "backups_bucket_name" {
+  description = "Nombre del bucket de respaldos del host."
+  value       = module.storage.backups_bucket_name
+}
+
+output "backups_bucket_arn" {
+  description = "ARN del bucket de respaldos Demo."
+  value       = module.storage.backups_bucket_arn
+}

@@ -63,6 +63,30 @@ variable "environment" {
   }
 }
 
+variable "s3_bucket_suffix" {
+  description = "Sufijo alternativo privado y estable, solo para resolver colisiones antes de crear los buckets."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.s3_bucket_suffix == null ? true : can(regex("^[a-z0-9]{8,24}$", var.s3_bucket_suffix))
+    error_message = "Use null o un sufijo de 8 a 24 letras minúsculas ASCII y dígitos."
+  }
+}
+
+variable "s3_noncurrent_expiration_days" {
+  description = "Ventana optativa de versiones no vigentes, sujeta a aprobar costos y recuperación."
+  type        = number
+  default     = null
+
+  validation {
+    condition = var.s3_noncurrent_expiration_days == null ? true : (
+      var.s3_noncurrent_expiration_days >= 30 && floor(var.s3_noncurrent_expiration_days) == var.s3_noncurrent_expiration_days
+    )
+    error_message = "Use null o un número entero de al menos 30 días."
+  }
+}
+
 variable "names" {
   description = "Nombres de los recursos etiquetables, incluidos los nombres del perímetro."
   type = object({

@@ -1,6 +1,6 @@
 # Terraform Demo — El Buen Vecino
 
-Root de CLOUD-002. Gestiona la red dedicada y el SG de Demo en Ohio con los módulos `vpc` y `security`. Los módulos `compute` y `storage` y el entorno `prod` son reservas.
+Root de Demo en Ohio. CLOUD-002 gestiona la red dedicada y el SG con los módulos `vpc` y `security`. CLOUD-003A incorpora IAM y S3 para la futura EC2. El módulo `compute` y el entorno `prod` siguen como reservas. [CLOUD-003](../../../docs/cloud/CLOUD-003-identidad-almacenamiento.md)
 
 ## Versiones y entradas
 
@@ -14,6 +14,8 @@ Terraform `>= 1.11, < 2.0` permite validaciones cruzadas de variables y override
 | `vpc_cidr`, `public_subnet_cidr`, `private_subnet_cidr` | `10.42.0.0/16`, `10.42.1.0/24`, `10.42.2.0/24`. IPv4 canónicos. |
 | `names` | Objeto con los nombres `buenvecino-*` definidos en `variables.tf`. |
 | `additional_tags` | Mapa opcional. `Name` y las seis etiquetas del proyecto están reservadas. |
+| `s3_bucket_suffix` | `null` usa el sufijo determinista. El alternativo privado se reserva para colisiones antes de crear los buckets. |
+| `s3_noncurrent_expiration_days` | `null` conserva las versiones. La ventana optativa de 30 días o más requiere validar recuperación y costos. |
 
 Los outputs de `outputs.tf` exponen ID y CIDR de VPC y subredes, AZ, IGW, tablas de rutas, SG y región. Tras un aprovisionamiento autorizado, emplearlos para completar el contrato privado de preflight. [Contrato AWS](../../aws/README.md)
 
@@ -25,7 +27,7 @@ Usar `terraform.tfvars` privado o `TF_VAR_expected_account_id` en la sesión. El
 
 ## Validación reproducible
 
-Desde la raíz del repositorio:
+Ejecutar los comandos desde la raíz de una copia aislada con la configuración, el lockfile, los módulos y las pruebas en las mismas rutas relativas. Excluir de la copia el estado y los archivos privados de variables:
 
 ```powershell
 terraform fmt -recursive
@@ -40,18 +42,4 @@ La suite declara `mock_provider "aws"` y todos sus casos usan `command = plan`. 
 
 ## Plan real de solo lectura
 
-1. Confirmar la cuenta en el menú de la consola de Index Zero y cargar el número por el canal privado. Verificar que coincida con STS para `buenvecino-tf`. El proveedor también verifica `allowed_account_ids`.
-2. Verificar el workspace `default`, inspeccionar estado local y buscar colisiones por `tag:Project`, nombres y CIDR en Ohio. Revisar cualquier recurso preexistente con el operador.
-3. Ejecutar el plan sin aceptar entradas interactivas. Interpretar el código 2 de `-detailed-exitcode` como cambios planificados y el 1 como error.
-4. Revisar el plan estructurado de forma local y divulgar solo un resumen. El primer plan debe tener exclusivamente 12 altas de red y reglas. Una diferencia de inventario, modificación o destrucción exige revisión.
-
-```powershell
-terraform -chdir=infra/environments/demo plan -input=false -detailed-exitcode -out=.terraform/cloud-002.tfplan
-$plan = terraform -chdir=infra/environments/demo show -json .terraform/cloud-002.tfplan | ConvertFrom-Json
-$plan.resource_changes | Where-Object mode -eq managed |
-  Group-Object -Property { $_.change.actions -join "+" }, type |
-  Select-Object Name, Count
-Remove-Variable plan
-```
-
-La aprobación del plan y el aprovisionamiento de CLOUD-002C son controles humanos separados. [Evidencias y procedimiento](../../../docs/cloud/CLOUD-002-infraestructura-redes.md)
+El plan histórico de CLOUD-002B queda invalidado para futuras aplicaciones. El plan real de CLOUD-003B requiere custodia exclusiva fuera de sincronización, cuenta confirmada por STS, inventario y un archivo de plan privado. Debe conservar las 12 direcciones de red e incluir únicamente altas IAM y S3. Cualquier diferencia exige revisión. [Custodia y precondiciones de CLOUD-003B](../../../docs/cloud/CLOUD-003-identidad-almacenamiento.md#custodia-y-plan-real-de-cloud-003b) · [Evidencias CLOUD-002](../../../docs/cloud/CLOUD-002-infraestructura-redes.md)

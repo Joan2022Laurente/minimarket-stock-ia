@@ -11,3 +11,9 @@ public_subnet_cidr  = "10.42.1.0/24"
 private_subnet_cidr = "10.42.2.0/24"
 
 additional_tags = {}
+
+# Mantener null para el sufijo determinista. Alternativa privada solo antes del primer apply.
+s3_bucket_suffix = null
+
+# Propuesta inicial: 30 días tras validar recuperación y costos. Null conserva versiones.
+s3_noncurrent_expiration_days = null
