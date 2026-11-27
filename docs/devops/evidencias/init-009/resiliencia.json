@@ -1,0 +1,51 @@
+{
+  "inventory": {
+    "services": [
+      "backend",
+      "caddy",
+      "cadvisor",
+      "frontend",
+      "grafana",
+      "node-exporter",
+      "prometheus"
+    ],
+    "bindings": {
+      "caddy": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8080"
+          }
+        ]
+      },
+      "grafana": {
+        "3000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "3000"
+          }
+        ]
+      }
+    },
+    "running": [
+      "backend",
+      "caddy",
+      "cadvisor",
+      "frontend",
+      "grafana",
+      "node-exporter",
+      "prometheus"
+    ]
+  },
+  "utc": "2026-11-26T20:12:55.911+00:00",
+  "backend_fail": 502,
+  "backend_detected_s": 14.332,
+  "alt04_fired_s": 164.317,
+  "backend_resume_s": 5.182,
+  "alt04_resolved_s": 24.695,
+  "unexpected_exit_recovery_s": 6.978,
+  "restart_count": 1,
+  "unexpected_exit_signal": "SIGTERM desde namespace del backend",
+  "frontend_fail": 502,
+  "frontend_resume_s": 2.031
+}

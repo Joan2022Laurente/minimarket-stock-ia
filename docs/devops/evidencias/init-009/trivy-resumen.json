@@ -1,0 +1,43 @@
+{
+  "utc": "2026-11-26T20:08:06.930926+00:00",
+  "reports": {
+    "backend": {
+      "tag": "minimarket-backend:buenvecino-init009",
+      "local_index_digest": "sha256:713847155b846980f4fa43e044226f2d639cc0b8c9f413c0c0aa8f536e7e1ce7",
+      "scanned_config_digest": "sha256:ec7ed2b44d4cd8887e1337d49cb56a928f8880f1c646f00a4b29970655e08ce4",
+      "architecture": "linux/amd64",
+      "severity": {
+        "CRITICAL": 0,
+        "HIGH": 54,
+        "MEDIUM": 105,
+        "LOW": 99,
+        "UNKNOWN": 15
+      },
+      "distinct_ids": 119
+    },
+    "frontend": {
+      "tag": "minimarket-frontend:buenvecino-init009",
+      "local_index_digest": "sha256:1a7e7291817d6efafd61fa4d01f2a3613309e257a3bf2a3b21842819dc734415",
+      "scanned_config_digest": "sha256:f8d41c19ac1e2321a9765e2f5e0bc8a48194563c2ab0e37d01ff4524b292b42b",
+      "architecture": "linux/amd64",
+      "severity": {
+        "CRITICAL": 0,
+        "HIGH": 1,
+        "MEDIUM": 5,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "distinct_ids": 6
+    },
+    "frontend-lock": {
+      "severity": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "distinct_ids": 2
+    }
+  }
+}

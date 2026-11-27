@@ -1,0 +1,64 @@
+[
+    {
+        "id":  45861866603,
+        "number":  1,
+        "sha":  "6c14322f9b5033d7853017b6164ae8168bb42894",
+        "conclusion":  "success",
+        "run_started_at":  "2026-11-26T16:46:39Z",
+        "last_job_completed_at":  "2026-11-26T16:51:52Z",
+        "jobs":  [
+                     {
+                         "name":  "PostgreSQL, RLS y continuidad",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "TypeScript, Vite y PWA",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "Pytest y dependencias Python",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "Configuración e infraestructura",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "OCI, smoke, E2E y Trivy",
+                         "conclusion":  "success"
+                     }
+                 ],
+        "url":  "https://github.com/Joan2022Laurente/minimarket-stock-ia/actions/runs/45861866603"
+    },
+    {
+        "id":  45874964014,
+        "number":  2,
+        "sha":  "4d18515c4cb21c267e41a939b32600db514bd5e6",
+        "conclusion":  "success",
+        "run_started_at":  "2026-11-26T18:19:16Z",
+        "last_job_completed_at":  "2026-11-26T18:24:36Z",
+        "jobs":  [
+                     {
+                         "name":  "Pytest y dependencias Python",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "TypeScript, Vite y PWA",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "Configuración e infraestructura",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "PostgreSQL, RLS y continuidad",
+                         "conclusion":  "success"
+                     },
+                     {
+                         "name":  "OCI, smoke, E2E y Trivy",
+                         "conclusion":  "success"
+                     }
+                 ],
+        "url":  "https://github.com/Joan2022Laurente/minimarket-stock-ia/actions/runs/45874964014"
+    }
+]

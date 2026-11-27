@@ -1,0 +1,35 @@
+Fecha UTC 2026-11-26. Base genni 4d18515c4cb21c267e41a939b32600db514bd5e6.
+
+Backend descartable sin red: 20 passed, 1 warning in 0.88s.
+Preflight y release: Ran 31 tests, OK.
+Runtime candidato a producción sin red: exit=78.
+E2E Chromium: PASS venta, Kardex, ticket, predicción sintética y logout.
+PWA: PASS assets precargados, exclusión privada y POST de venta bloqueado offline.
+Prometheus: promtool check config SUCCESS, promtool test rules SUCCESS.
+Grafana: tres dashboards, 54 consultas y siete expresiones revisadas; ALT-06 pausada.
+Runtime: tres targets, tres dashboards, siete reglas y cAdvisor observa siete servicios.
+Sondeo SPA: estado=200 exito=1 duracion_s=2.130.
+Caddy dev y HTTPS de sintaxis: PASS; dato SITE_ADDRESS inválido: exit=78.
+systemd-analyze nativo del host Windows: NOT RUN.
+GitHub CI #2: cinco jobs, 5 min 20 s entre run_started_at y último job.
+Endpoint público de ejecuciones de publish.yml: HTTP 404.
+
+PostgreSQL desechable sin red
+2026-11-26T18:27:02Z exportacion_ms=70
+2026-11-26T18:27:02Z validacion_ms=81 bytes=44576
+sha256=f647e1281af817e368988c38fd5c575c7f32d1e07dd99b269853b06b42fa785b
+2026-11-26T18:27:03Z validacion_descarga_ms=89
+2026-11-26T18:27:03Z restauracion_ms=64
+2026-11-26T18:27:03Z comprobaciones_ms=28
+PASS conteos_origen_igual_destino
+perfiles=1 categorias=1 proveedores=1 productos=1 ventas=1 detalle_ventas=1 movimientos_inventario=1 predicciones=1
+ticket_relacionado=1 ventas_id_seq=1:true funciones=2 venta_funcional=true
+PASS RLS habilitado, políticas presentes, CHECK y FK
+PASS calendario y SHA-256 independiente, protección del destino, transferencia simulada y fallos inducidos
+PASS exclusión mutua, conservación del timestamp y tamaño del textfile tras fallos
+
+Durabilidad y cierre
+PASS modelo y metadata presentes en montaje de solo lectura tras los reinicios de INIT-009.
+VM Linux fuera de la ventana k6, df -k: overlay 3969612 KiB totales, 3968924 KiB disponibles.
+PASS A → B → A; marcador del volumen ML y cinco volúmenes del proyecto de releases conservados.
+Docker verificó ambos proyectos detenidos, cinco volúmenes en cada uno y ausencia del registro temporal.

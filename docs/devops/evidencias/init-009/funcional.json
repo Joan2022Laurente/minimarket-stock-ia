@@ -1,0 +1,72 @@
+{
+  "inventory": {
+    "services": [
+      "backend",
+      "caddy",
+      "cadvisor",
+      "frontend",
+      "grafana",
+      "node-exporter",
+      "prometheus"
+    ],
+    "bindings": {
+      "caddy": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8080"
+          }
+        ]
+      },
+      "grafana": {
+        "3000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "3000"
+          }
+        ]
+      }
+    },
+    "running": [
+      "backend",
+      "caddy",
+      "cadvisor",
+      "frontend",
+      "grafana",
+      "node-exporter",
+      "prometheus"
+    ]
+  },
+  "utc": "2026-11-26T18:42:10.585+00:00",
+  "stock_inicial": 8,
+  "ajuste": 2,
+  "ventas_unidades": 2,
+  "stock_final": 8,
+  "total": 6,
+  "vuelto": 4,
+  "forecast_count": 49,
+  "training_fields": [
+    "alertas_resumen",
+    "duration_seconds",
+    "model_metrics",
+    "productos_analizados",
+    "s3_backup_success",
+    "status",
+    "timestamp"
+  ],
+  "negative_cases": {
+    "stock": 400,
+    "payload": 422,
+    "kardex_cajero": 403,
+    "run_cajero": 403,
+    "anonymous": 401
+  },
+  "artifacts": true,
+  "mode": "memoria y datos sintéticos",
+  "ml_fault": {
+    "cause": "artifact read-only",
+    "predict_http": 500,
+    "sale_http": 201,
+    "stock_after_sale": 6
+  }
+}
