@@ -51,7 +51,7 @@ if run_probe http://localhost:8080/; then
 else
     failed=true
 fi
-check_http 'Frontend HTTP interno' compose exec -T caddy wget -q -T 4 -O /dev/null http://frontend/
+check_http 'Frontend HTTP interno' compose exec -T caddy wget -q -T 4 -O /dev/null http://frontend:8080/
 
 backend_status() {
     compose exec -T backend python -c '

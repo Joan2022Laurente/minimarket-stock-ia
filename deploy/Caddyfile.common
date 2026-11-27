@@ -36,6 +36,6 @@
 	handle {
 		encode zstd gzip
 		header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-		reverse_proxy frontend:80
+		reverse_proxy frontend:8080
 	}
 }

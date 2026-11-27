@@ -57,6 +57,14 @@ validate_archive() {
     grep -Eq ' FUNCTION public registrar_venta\(' "$catalog" &&
         grep -Eq ' FUNCTION public get_auth_user_role\(' "$catalog" &&
         grep -Eq ' SEQUENCE SET public ventas_id_seq ' "$catalog" || return 1
+    # Si el dump incluye el esquema privado app_auth (INIT-001+), exigir credenciales, funciones y secuencia de tickets.
+    if grep -Eq "^[0-9]+; [0-9]+ [0-9]+ SCHEMA - app_auth " "$catalog"; then
+        grep -Eq "^[0-9]+; [0-9]+ [0-9]+ TABLE app_auth credenciales " "$catalog" &&
+            grep -Eq "^[0-9]+; [0-9]+ [0-9]+ TABLE DATA app_auth credenciales " "$catalog" &&
+            grep -Eq ' FUNCTION app_auth get_login_challenge\(' "$catalog" &&
+            grep -Eq ' FUNCTION app_auth check_schema_ready\(' "$catalog" &&
+            grep -Eq ' SEQUENCE SET public ventas_ticket_seq ' "$catalog" || return 1
+    fi
     # Leer también los bloques de datos. El catálogo por sí solo no los valida.
     timeout 300 pg_restore --file=/dev/null "$file" >/dev/null 2>&1
 }

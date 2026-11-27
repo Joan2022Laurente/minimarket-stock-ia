@@ -1,0 +1,470 @@
+=== TRIVY RESUMEN POST-INIT-001 ===
+{
+  "utc": "2026-11-27T09:22:18.600583+00:00",
+  "reports": {
+    "backend": {
+      "tag": "minimarket-backend:buenvecino-ci-init001",
+      "local_index_digest": "sha256:9ad214d3d49dda4acd06090be256cff9abed44fdc3b568d27110b52e0ab843c1",
+      "scanned_config_digest": "sha256:c04c8212689300ffdf471d21607d967b278418a06d001520ae961adeaedc5173",
+      "architecture": "linux/amd64",
+      "severity": {
+        "CRITICAL": 0,
+        "HIGH": 54,
+        "MEDIUM": 96,
+        "LOW": 98,
+        "UNKNOWN": 13
+      },
+      "distinct_ids": 114
+    },
+    "frontend": {
+      "tag": "minimarket-frontend:buenvecino-ci-init001",
+      "local_index_digest": "sha256:2e30d691bc7559e650e29fade874af12eceac07b7d45b55406082e6abebba0e9",
+      "scanned_config_digest": "sha256:d887530a4521b8ff743e482bd53cc2cd7d74c5d9743c53a70e804dd93259e743",
+      "architecture": "linux/amd64",
+      "severity": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 1,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "distinct_ids": 1
+    },
+    "frontend-lock": {
+      "severity": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "distinct_ids": 2
+    }
+  }
+}
+=== BACKEND PYTEST OFFLINE (--network none) ===
+WARNING: The directory '/home/appuser/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that
+No broken requirements found.
+..........................................s........                      [100%]
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+50 passed, 1 skipped, 1 warning in 1.14s
+=== DEPLOY UNITTESTS (31 TESTS) ===
+BLOCKED: operación remota y productiva deshabilitada
+deploy requiere un release y --approve-sha256 válidos
+FAIL fixture unhealthy
+{"utc": "2026-11-27T08:06:56Z", "event": "critical", "release": "release-b", "seconds": 0.007}
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 1.283s
+OK
+=== EC2 PREFLIGHT (--contract-only -> rc=3) ===
+BLOCKED aws — pendiente region, budget_limit_monthly, budget_currency, budget_alerts_configured
+BLOCKED ec2 — pendiente instance_id, instance_type, ami_id, architecture, os_id, os_version, vcpus, ram_mib, min_available_disk_gib
+BLOCKED ebs — pendiente volume_id, capacity_gib, type, encrypted
+BLOCKED network — pendiente vpc_id, vpc_cidr, subnet_id, subnet_cidr, subnet_kind, internet_gateway_id, route_table_id, security_group_ids, lab_ingress, egress_reviewed
+BLOCKED access — pendiente method, ssh_admin_cidr, imds_http_tokens, instance_profile_arn
+BLOCKED s3 — pendiente backup_lab_bucket, region, block_public_access, encryption, versioning, lifecycle_reviewed
+BLOCKED dns — pendiente approved_hostname, provider
+BLOCKED supabase — pendiente host, mode, port
+BLOCKED ghcr — pendiente repository, visibility, pull_method, published_release_run_id
+NOT RUN Identidad y perfil IMDSv2 — requiere --identity en una EC2 autorizada
+NOT RUN DNS/TLS Supabase — requiere --supabase-tls y destino aprobado
+=== CI-STACK STATIC ===
+PASS YAML, Python, LF, bases .dockerignore y reglas de secretos sin volcar valores
+PASS Grafana: 3 dashboards, 54 consultas, 7 reglas, ALT-06 pausada
+Unable to find image 'prom/prometheus:v2.54.1' locally
+v2.54.1: Pulling from prom/prometheus
+b09316e948c6: Pulling fs layer
+54f884861fc1: Pulling fs layer
+ceaeea15c1bf: Pulling fs layer
+02203e3d6934: Pulling fs layer
+1afe4a0d7329: Pulling fs layer
+8be4b7271108: Pulling fs layer
+8becc689631f: Pulling fs layer
+1fd5d47e09da: Pulling fs layer
+bd55ccfa5aad: Pulling fs layer
+564720d6ed13: Pulling fs layer
+1afe4a0d7329: Download complete
+b09316e948c6: Download complete
+54f884861fc1: Download complete
+ceaeea15c1bf: Download complete
+1fd5d47e09da: Download complete
+8becc689631f: Download complete
+bd55ccfa5aad: Download complete
+564720d6ed13: Download complete
+02203e3d6934: Download complete
+8be4b7271108: Download complete
+02203e3d6934: Pull complete
+1afe4a0d7329: Pull complete
+ceaeea15c1bf: Pull complete
+1fd5d47e09da: Pull complete
+8becc689631f: Pull complete
+bd55ccfa5aad: Pull complete
+564720d6ed13: Pull complete
+8be4b7271108: Pull complete
+b09316e948c6: Pull complete
+54f884861fc1: Pull complete
+Digest: sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94
+Status: Downloaded newer image for prom/prometheus:v2.54.1
+Checking /checks/prometheus-effective.yml
+ SUCCESS: /checks/prometheus-effective.yml is valid prometheus config file syntax
+Unit Testing:  /checks/alert-cases.yml
+  SUCCESS
+Unable to find image 'caddy:2-alpine' locally
+2-alpine: Pulling from library/caddy
+4f4fb700ef54: Pulling fs layer
+e3a802d3a0a9: Pulling fs layer
+5000c332a1cc: Pulling fs layer
+c4d6974dbf71: Pulling fs layer
+4f4fb700ef54: Already exists
+4f4fb700ef54: Pull complete
+e3a802d3a0a9: Download complete
+c4d6974dbf71: Download complete
+e3a802d3a0a9: Pull complete
+c4d6974dbf71: Pull complete
+5000c332a1cc: Download complete
+5000c332a1cc: Pull complete
+Digest: sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+Status: Downloaded newer image for caddy:2-alpine
+{"level":"info","ts":1795766827.7274005,"msg":"using config from file","file":"/etc/caddy/Caddyfile.dev"}
+{"level":"info","ts":1795766827.7312534,"msg":"adapted config to JSON","adapter":"caddyfile"}
+{"level":"info","ts":1795766827.7317004,"logger":"http.auto_https","msg":"automatic HTTPS is completely disabled for server","server_name":"srv0"}
+{"level":"info","ts":1795766827.731817,"logger":"tls.cache.maintenance","msg":"started background certificate maintenance","cache":"0x1bd732947480"}
+{"level":"info","ts":1795766827.7323468,"logger":"tls.cache.maintenance","msg":"stopped background certificate maintenance","cache":"0x1bd732947480"}
+{"level":"info","ts":1795766827.7323723,"logger":"http","msg":"servers shutting down with eternal grace period"}
+Valid configuration
+{"level":"info","ts":1795766828.1188924,"msg":"using config from file","file":"/etc/caddy/Caddyfile"}
+{"level":"info","ts":1795766828.1226857,"msg":"adapted config to JSON","adapter":"caddyfile"}
+{"level":"info","ts":1795766828.1230772,"logger":"http.auto_https","msg":"server is listening only on the HTTPS port but has no TLS connection policies; adding one to enable
+TLS","server_name":"srv0","https_port":443}
+{"level":"info","ts":1795766828.1231015,"logger":"http.auto_https","msg":"enabling automatic HTTP->HTTPS redirects","server_name":"srv0"}
+{"level":"info","ts":1795766828.1231833,"logger":"tls.cache.maintenance","msg":"started background certificate maintenance","cache":"0x3ea3db4ef00"}
+{"level":"info","ts":1795766828.123577,"logger":"http","msg":"servers shutting down with eternal grace period"}
+{"level":"info","ts":1795766828.1236434,"logger":"tls.cache.maintenance","msg":"stopped background certificate maintenance","cache":"0x3ea3db4ef00"}
+Valid configuration
+PASS Caddy dev, HTTPS de sintaxis y preflight inválido 78
+WARN systemd-analyze no está disponible en el host
+=== CI-STACK POSTGRES (CONTINUIDAD + RLS) ===
+PASS bash -n
+2026-11-27T08:07:11Z exportacion_ms=55
+2026-11-27T08:07:11Z validacion_ms=58 bytes=44512 sha256=16a7cc47418f0e5a0e8d3f71ca654f3294aabe230675067c4d2b521bba290e29 captura_utc=2026-11-27T08:07:11Z
+2026-11-27T08:07:11Z objeto_verificado almacenamiento=fixture clave=backups/daily/2026-11-27/20261127T080711Z-m2TAmJ16.dump version=fixture-16a7cc47418f0e5a0e8d3f71ca654f3294aabe230675067c4d2b521bba290e29
+2026-11-27T08:07:11Z objeto_verificado almacenamiento=fixture clave=backups/weekly/2026-W48/20261127T080711Z-m2TAmJ16.dump version=fixture-16a7cc47418f0e5a0e8d3f71ca654f3294aabe230675067c4d2b521bba290e29
+2026-11-27T08:07:11Z Respaldo integral de laboratorio verificado en almacenamiento simulado.
+2026-11-27T08:07:11Z destino_laboratorio=buenvecino_restore_legacy via_socket
+2026-11-27T08:07:11Z validacion_descarga_ms=60 bytes=44512 sha256=16a7cc47418f0e5a0e8d3f71ca654f3294aabe230675067c4d2b521bba290e29 captura_utc=2026-11-27T08:07:11Z
+version=fixture-16a7cc47418f0e5a0e8d3f71ca654f3294aabe230675067c4d2b521bba290e29
+2026-11-27T08:07:11Z restauracion_ms=66
+2026-11-27T08:07:11Z comprobaciones_ms=22 Restauración de laboratorio verificada.
+PASS compatibilidad de restauración del esquema anterior (001..003)
+PASS argumentos salida=2
+PASS destino-no-permitido salida=2
+2026-11-27T08:07:12Z exportacion_ms=55
+2026-11-27T08:07:12Z validacion_ms=61 bytes=65902 sha256=424a0217c345929c59eb89dd5039587cf5e9d79a84d0f700830969bc49347ec5 captura_utc=2026-11-27T08:07:11Z
+2026-11-27T08:07:12Z objeto_verificado almacenamiento=fixture clave=backups/daily/2026-11-27/20261127T080711Z-E42q8BEf.dump version=fixture-424a0217c345929c59eb89dd5039587cf5e9d79a84d0f700830969bc49347ec5
+2026-11-27T08:07:12Z objeto_verificado almacenamiento=fixture clave=backups/weekly/2026-W48/20261127T080711Z-E42q8BEf.dump version=fixture-424a0217c345929c59eb89dd5039587cf5e9d79a84d0f700830969bc49347ec5
+2026-11-27T08:07:12Z Respaldo integral de laboratorio verificado en almacenamiento simulado.
+# TYPE backup_last_success_timestamp gauge
+backup_last_success_timestamp 1795766832
+# TYPE backup_last_size_bytes gauge
+backup_last_size_bytes 65902
+PASS calendario diario/semanal y SHA-256 independiente
+PASS destino-sin-marca salida=3
+PASS destino-sin-confirmacion salida=3
+PASS version-incorrecta salida=4
+PASS checksum-incorrecto salida=4
+PASS archivo-remoto-corrupto salida=4
+2026-11-27T08:07:12Z destino_laboratorio=buenvecino_restore_init005 via_socket
+2026-11-27T08:07:12Z validacion_descarga_ms=64 bytes=65902 sha256=424a0217c345929c59eb89dd5039587cf5e9d79a84d0f700830969bc49347ec5 captura_utc=2026-11-27T08:07:11Z
+version=fixture-424a0217c345929c59eb89dd5039587cf5e9d79a84d0f700830969bc49347ec5
+2026-11-27T08:07:12Z restauracion_ms=65
+2026-11-27T08:07:12Z comprobaciones_ms=43 Restauración de laboratorio verificada.
+PASS destino-con-objetos salida=3
+PASS conteos_origen_igual_destino (incluye app_auth.credenciales)
+perfiles=1
+credenciales=1
+categorias=1
+proveedores=1
+productos=1
+ventas=1
+detalle_ventas=1
+movimientos_inventario=1
+predicciones=1
+ticket_relacionado=1
+ventas_id_seq=1:true
+funciones=2
+login_challenge=true
+venta_funcional=true
+2026-11-27T08:07:12Z exportacion_ms=54
+2026-11-27T08:07:12Z validacion_ms=60 bytes=65902 sha256=b27aed8dfbd1c756538a1d5fddb987941d94669d318b3415c267da29ca3c6b06 captura_utc=2026-11-27T08:07:12Z
+2026-11-27T08:07:12Z objeto_verificado almacenamiento=fixture clave=backups/daily/2026-11-27/20261127T080712Z-gfiplXQp.dump version=fixture-b27aed8dfbd1c756538a1d5fddb987941d94669d318b3415c267da29ca3c6b06
+2026-11-27T08:07:12Z Respaldo integral de laboratorio verificado en almacenamiento simulado.
+PASS siguiente respaldo diario conserva el semanal vigente
+PASS transferencia salida=4
+PASS verificacion-remota salida=4
+PASS concurrencia salida=3
+PASS dump-vacio salida=4
+PASS dump-corrupto salida=4
+PASS dependencia-aws-ausente salida=3
+PASS credenciales-libpq-ausentes salida=3
+PASS timestamp, tamaño y archivo textfile idénticos después de fallos. Temporales limpios.
+psql:/repo/db/tests/rls_tests.sql:72: NOTICE:  --- INICIANDO VERIFICACIÓN DE POLÍTICAS RLS Y ROL RUNTIME ---
+DO
+BEGIN
+INSERT 0 4
+INSERT 0 1
+INSERT 0 1
+SET
+DO
+ROLLBACK
+psql:/repo/db/tests/rls_tests.sql:193: NOTICE:  ÉXITO: Aislamiento RLS transaccional bajo app_runtime comprobado.
+DO
+PASS RLS habilitado, políticas presentes, CHECK y FK
+=== CI-STACK SMOKE + PLAYWRIGHT E2E + PWA ===
+PASS Compose base: redes, volúmenes, montajes y puertos
+PASS Compose dev: redes, volúmenes, montajes y puertos
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Inicio bloqueado por configuración insegura o incompleta (Value error, SECRET_KEY productiva inválida: requiere al menos 32 bytes aleatorios CSPRNG con entropía suficiente y sin valores demo.)
+PASS bloqueo productivo backend 78
+ node-exporter Pulling
+ grafana Pulling
+ cadvisor Pulling
+ a7193bcb1fb2 Pulling fs layer
+ a7193bcb1fb2 Downloading [===================>                               ]  4.194MB/10.77MB
+ 27a3c8ebdfbf Pulling fs layer
+ 39aee5fd3406 Pulling fs layer
+ 592f1e71407c Pulling fs layer
+ ab3c28da242b Pulling fs layer
+ bde37282dfba Pulling fs layer
+ 66aec874ce0c Pulling fs layer
+ e4892977d944 Pulling fs layer
+ 4abcf2066143 Pulling fs layer
+ ef2b3f3f597e Pulling fs layer
+ b6982d0733af Pulling fs layer
+ a7193bcb1fb2 Downloading [===========================================>       ]  9.437MB/10.77MB
+ a7193bcb1fb2 Download complete
+ a7193bcb1fb2 Extracting 1 s
+ 39aee5fd3406 Download complete
+ a7193bcb1fb2 Pull complete
+ node-exporter Pulled
+ 592f1e71407c Downloading [================>                                  ]  1.049MB/3.184MB
+ bde37282dfba Download complete
+ b6982d0733af Download complete
+ 66aec874ce0c Downloading [========================>                          ]  2.097MB/4.333MB
+ 592f1e71407c Downloading [================================>                  ]  2.097MB/3.184MB
+ 4abcf2066143 Downloading [===============>                                   ]  1.049MB/3.409MB
+ ab3c28da242b Downloading [>                                                  ]  1.049MB/65.84MB
+ e4892977d944 Downloading [=>                                                 ]  1.049MB/51.58MB
+ 66aec874ce0c Downloading [====================================>              ]  3.146MB/4.333MB
+ 592f1e71407c Download complete
+ 4abcf2066143 Downloading [==================================================>]  3.409MB/3.409MB
+ ab3c28da242b Downloading [==>                                                ]  3.146MB/65.84MB
+ e4892977d944 Downloading [==>                                                ]  2.097MB/51.58MB
+ 4abcf2066143 Download complete
+ ab3c28da242b Downloading [===>                                               ]  5.243MB/65.84MB
+ e4892977d944 Downloading [=====>                                             ]  5.243MB/51.58MB
+ 27a3c8ebdfbf Download complete
+ 66aec874ce0c Download complete
+ 4abcf2066143 Pull complete
+ ef2b3f3f597e Download complete
+ ab3c28da242b Downloading [======>                                            ]  8.389MB/65.84MB
+ e4892977d944 Downloading [========>                                          ]  8.389MB/51.58MB
+ 39aee5fd3406 Pull complete
+ 592f1e71407c Extracting 1 s
+ ab3c28da242b Downloading [========>                                          ]  11.53MB/65.84MB
+ e4892977d944 Downloading [===========>                                       ]  11.53MB/51.58MB
+ 592f1e71407c Extracting 1 s
+ ab3c28da242b Downloading [===========>                                       ]  14.68MB/65.84MB
+ e4892977d944 Downloading [==============>                                    ]  14.68MB/51.58MB
+ 592f1e71407c Pull complete
+ 66aec874ce0c Extracting 1 s
+ ab3c28da242b Downloading [=============>                                     ]  17.83MB/65.84MB
+ e4892977d944 Downloading [=================>                                 ]  17.83MB/51.58MB
+ bde37282dfba Pull complete
+ b6982d0733af Pull complete
+ 66aec874ce0c Pull complete
+ e4892977d944 Downloading [====================>                              ]  20.97MB/51.58MB
+ ab3c28da242b Downloading [===============>                                   ]  20.97MB/65.84MB
+ ab3c28da242b Downloading [==================>                                ]  24.12MB/65.84MB
+ e4892977d944 Downloading [=======================>                           ]  24.12MB/51.58MB
+ ab3c28da242b Downloading [====================>                              ]  27.26MB/65.84MB
+ e4892977d944 Downloading [==========================>                        ]  27.26MB/51.58MB
+ ab3c28da242b Downloading [=======================>                           ]  30.41MB/65.84MB
+ e4892977d944 Downloading [=============================>                     ]  30.41MB/51.58MB
+ ab3c28da242b Downloading [=========================>                         ]  33.55MB/65.84MB
+ e4892977d944 Downloading [================================>                  ]  33.55MB/51.58MB
+ ab3c28da242b Downloading [===========================>                       ]   36.7MB/65.84MB
+ e4892977d944 Downloading [===================================>               ]   36.7MB/51.58MB
+ ab3c28da242b Downloading [==============================>                    ]  39.85MB/65.84MB
+ e4892977d944 Downloading [======================================>            ]  39.85MB/51.58MB
+ ab3c28da242b Downloading [================================>                  ]  42.99MB/65.84MB
+ e4892977d944 Downloading [=========================================>         ]  42.99MB/51.58MB
+ 65fdc0113dbd Pulling fs layer
+ 14aa4adae9ac Pulling fs layer
+ 4f4fb700ef54 Pulling fs layer
+ 6bb0a7054e37 Pulling fs layer
+ 4f4fb700ef54 Already exists
+ ab3c28da242b Downloading [===================================>               ]  46.14MB/65.84MB
+ e4892977d944 Downloading [============================================>      ]  46.14MB/51.58MB
+ ab3c28da242b Downloading [=====================================>             ]  49.28MB/65.84MB
+ e4892977d944 Downloading [===============================================>   ]  49.28MB/51.58MB
+ e4892977d944 Download complete
+ ab3c28da242b Downloading [========================================>          ]  53.48MB/65.84MB
+ ab3c28da242b Downloading [============================================>      ]  58.72MB/65.84MB
+ ab3c28da242b Downloading [================================================>  ]  63.96MB/65.84MB
+ ab3c28da242b Download complete
+ ab3c28da242b Extracting 1 s
+ ab3c28da242b Extracting 1 s
+ ab3c28da242b Extracting 1 s
+ ab3c28da242b Extracting 1 s
+ ab3c28da242b Extracting 1 s
+ ab3c28da242b Extracting 1 s
+ ab3c28da242b Extracting 1 s
+ e4892977d944 Extracting 1 s
+ ab3c28da242b Pull complete
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 1 s
+ e4892977d944 Extracting 2 s
+ e4892977d944 Extracting 2 s
+ 65fdc0113dbd Downloading [==>                                                ]  1.049MB/18.35MB
+ ef2b3f3f597e Pull complete
+ e4892977d944 Pull complete
+ 27a3c8ebdfbf Pull complete
+ grafana Pulled
+ 65fdc0113dbd Downloading [==>                                                ]  1.049MB/18.35MB
+ 6bb0a7054e37 Downloading [=======>                                           ]  1.049MB/6.61MB
+ 14aa4adae9ac Downloading [=========================>                         ]  1.049MB/2.064MB
+ 14aa4adae9ac Download complete
+ 65fdc0113dbd Downloading [========>                                          ]  3.146MB/18.35MB
+ 6bb0a7054e37 Downloading [=======>                                           ]  1.049MB/6.61MB
+ 65fdc0113dbd Downloading [===========>                                       ]  4.194MB/18.35MB
+ 6bb0a7054e37 Downloading [=======================>                           ]  3.146MB/6.61MB
+ 65fdc0113dbd Downloading [===================>                               ]   7.34MB/18.35MB
+ 6bb0a7054e37 Downloading [===============================>                   ]  4.194MB/6.61MB
+ 6bb0a7054e37 Download complete
+ 65fdc0113dbd Downloading [============================>                      ]  10.49MB/18.35MB
+ 6bb0a7054e37 Extracting 1 s
+ 65fdc0113dbd Downloading [=====================================>             ]  13.63MB/18.35MB
+ 14aa4adae9ac Extracting 1 s
+ 6bb0a7054e37 Pull complete
+ 65fdc0113dbd Downloading [==========================================>        ]  15.73MB/18.35MB
+ 4f4fb700ef54 Pull complete
+ 14aa4adae9ac Pull complete
+ 65fdc0113dbd Download complete
+ 65fdc0113dbd Extracting 1 s
+ 65fdc0113dbd Pull complete
+ cadvisor Pulled
+ Network buenvecino-ci-init001-smoke_red-web  Creating
+ Network buenvecino-ci-init001-smoke_red-web  Created
+ Network buenvecino-ci-init001-smoke_red-monitoreo  Creating
+ Network buenvecino-ci-init001-smoke_red-monitoreo  Created
+ Volume "buenvecino-ci-init001-smoke_grafana_data"  Creating
+ Volume "buenvecino-ci-init001-smoke_grafana_data"  Created
+ Volume "buenvecino-ci-init001-smoke_caddy_data"  Creating
+ Volume "buenvecino-ci-init001-smoke_caddy_data"  Created
+ Volume "buenvecino-ci-init001-smoke_caddy_config"  Creating
+ Volume "buenvecino-ci-init001-smoke_caddy_config"  Created
+ Volume "buenvecino-ci-init001-smoke_ml_artifacts"  Creating
+ Volume "buenvecino-ci-init001-smoke_ml_artifacts"  Created
+ Volume "buenvecino-ci-init001-smoke_prometheus_data"  Creating
+ Volume "buenvecino-ci-init001-smoke_prometheus_data"  Created
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Creating
+ Container buenvecino-ci-init001-smoke-frontend-1  Creating
+ Container buenvecino-ci-init001-smoke-prometheus-1  Creating
+ Container buenvecino-ci-init001-smoke-backend-1  Creating
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Creating
+ Container buenvecino-ci-init001-smoke-grafana-1  Creating
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Created
+ Container buenvecino-ci-init001-smoke-grafana-1  Created
+ Container buenvecino-ci-init001-smoke-frontend-1  Created
+ Container buenvecino-ci-init001-smoke-prometheus-1  Created
+ Container buenvecino-ci-init001-smoke-backend-1  Created
+ Container buenvecino-ci-init001-smoke-caddy-1  Creating
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Created
+ Container buenvecino-ci-init001-smoke-caddy-1  Created
+ Container buenvecino-ci-init001-smoke-grafana-1  Starting
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Starting
+ Container buenvecino-ci-init001-smoke-frontend-1  Starting
+ Container buenvecino-ci-init001-smoke-backend-1  Starting
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Starting
+ Container buenvecino-ci-init001-smoke-prometheus-1  Starting
+ Container buenvecino-ci-init001-smoke-frontend-1  Started
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Started
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Started
+ Container buenvecino-ci-init001-smoke-prometheus-1  Started
+ Container buenvecino-ci-init001-smoke-backend-1  Started
+ Container buenvecino-ci-init001-smoke-caddy-1  Starting
+ Container buenvecino-ci-init001-smoke-grafana-1  Started
+ Container buenvecino-ci-init001-smoke-caddy-1  Started
+ Container buenvecino-ci-init001-smoke-frontend-1  Waiting
+ Container buenvecino-ci-init001-smoke-prometheus-1  Waiting
+ Container buenvecino-ci-init001-smoke-grafana-1  Waiting
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Waiting
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Waiting
+ Container buenvecino-ci-init001-smoke-caddy-1  Waiting
+ Container buenvecino-ci-init001-smoke-backend-1  Waiting
+ Container buenvecino-ci-init001-smoke-caddy-1  Healthy
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Healthy
+ Container buenvecino-ci-init001-smoke-frontend-1  Healthy
+ Container buenvecino-ci-init001-smoke-backend-1  Healthy
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Healthy
+ Container buenvecino-ci-init001-smoke-prometheus-1  Healthy
+ Container buenvecino-ci-init001-smoke-grafana-1  Healthy
+SERVICE         STATE     PORTS
+backend         running   8000/tcp
+caddy           running   127.0.0.1:8080->80/tcp
+cadvisor        running   8080/tcp
+frontend        running   80/tcp, 8080/tcp
+grafana         running   127.0.0.1:3000->3000/tcp
+node-exporter   running   9100/tcp
+prometheus      running   9090/tcp
+PASS / HTTP 200
+PASS /inventario HTTP 200
+PASS /health HTTP 200
+PASS /api/v1/productos HTTP 401
+PASS /metrics HTTP 404
+PASS /uploads/fixture HTTP 404
+Checking /tmp/prometheus-effective.yml
+ SUCCESS: /tmp/prometheus-effective.yml is valid prometheus config file syntax
+PASS cAdvisor observa los siete servicios
+PASS tres targets, tres dashboards y siete reglas con ALT-06 pausada
+ Container buenvecino-ci-init001-smoke-prometheus-1  Restarting
+ Container buenvecino-ci-init001-smoke-prometheus-1  Started
+PASS muestra histórica del mismo volumen TSDB
+PASS E2E fixture: venta, Kardex (1), ticket, predicción sintética (28) y logout
+PASS PWA: assets precargados, rutas privadas fuera de caché y POST de venta bloqueado offline
+ Container buenvecino-ci-init001-smoke-caddy-1  Stopping
+ Container buenvecino-ci-init001-smoke-prometheus-1  Stopping
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Stopping
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Stopping
+ Container buenvecino-ci-init001-smoke-grafana-1  Stopping
+ Container buenvecino-ci-init001-smoke-caddy-1  Stopped
+ Container buenvecino-ci-init001-smoke-backend-1  Stopping
+ Container buenvecino-ci-init001-smoke-frontend-1  Stopping
+ Container buenvecino-ci-init001-smoke-node-exporter-1  Stopped
+ Container buenvecino-ci-init001-smoke-prometheus-1  Stopped
+ Container buenvecino-ci-init001-smoke-cadvisor-1  Stopped
+ Container buenvecino-ci-init001-smoke-grafana-1  Stopped
+ Container buenvecino-ci-init001-smoke-frontend-1  Stopped
+ Container buenvecino-ci-init001-smoke-backend-1  Stopped
+=== BACKEND PYTEST + INTEGRACION POSTGRESQL DESECHABLE (app_runtime / app_user_admin) ===
+51 passed in 3.59s (incluye test_postgres_bootstrap_persistencia_rls_y_concurrencia_ultima_unidad: CLI bootstrap sin secretos runtime, permisos SQL reales, concurrencia 2 cajeros [201, 400], revocación inmediata e idempotencia)
+=== PRUEBA EN VIVO ENTRYPOINT PRODUCTIVO + CAIDA Y RECUPERACION POSTGRESQL ===
+PASS 7 escenarios productivos inválidos devuelven código 78 sin filtrar secretos
+PASS fase 1: arranque productivo, /health 200, /ready 200, /register 403, ML sync 409 y venta 201
+PASS fase 2: con PostgreSQL detenido, /health=200, /ready=503 y operaciones devuelven 503 sin fallback
+PASS fase 3: recuperacion automatica sin reiniciar backend (/ready=200, replay idempotente y nueva venta 201)
+PASS CLI batch ML productivo sin historial suficiente omite pronóstico sintético (status=insufficient_data, data_source=none)

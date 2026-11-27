@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, RefreshCw, BrainCircuit } from 'lucide-react';
-import { prediccionService } from '../../services/api';
+import { Sparkles, RefreshCw, BrainCircuit, Clock, AlertTriangle } from 'lucide-react';
+import { formatApiError, prediccionService } from '../../services/api';
 import { PrediccionItem, PrediccionesSummary } from '../../types/prediccion';
 import { PrediccionesKpiGrid } from './components/PrediccionesKpiGrid';
 import { PrediccionesCharts } from './components/PrediccionesCharts';
@@ -14,6 +14,7 @@ export const PrediccionesPage: React.FC = () => {
   const [filterNivel, setFilterNivel] = useState<string>('todos');
   const [search, setSearch] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reponerItem, setReponerItem] = useState<PrediccionItem | null>(null);
 
   useEffect(() => {
@@ -22,11 +23,12 @@ export const PrediccionesPage: React.FC = () => {
 
   const loadSummary = async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const data = await prediccionService.getSummary();
       setSummary(data);
-    } catch (err) {
-      console.error('Error cargando predicciones:', err);
+    } catch (err: unknown) {
+      setErrorMsg(formatApiError(err, 'No se pudieron consultar las predicciones administrativas.'));
     } finally {
       setLoading(false);
     }
@@ -35,14 +37,15 @@ export const PrediccionesPage: React.FC = () => {
   const handleRetrain = async () => {
     setRetraining(true);
     setMessage(null);
+    setErrorMsg(null);
     try {
       const res = await prediccionService.triggerPipeline();
       setMessage(
-        `Modelo LightGBM reentrenado con éxito en ${res.duration_seconds}s. WAPE: ${res.model_metrics?.wape || '0.0'}%`
+        `Modelo LightGBM reentrenado con éxito en ${res.duration_seconds}s. WAPE: ${res.model_metrics?.wape ?? 'N/D'}% (${res.data_source || 'local'})`
       );
       await loadSummary();
-    } catch (err: any) {
-      setMessage(`Error al entrenar: ${err.response?.data?.detail || err.message}`);
+    } catch (err: unknown) {
+      setErrorMsg(formatApiError(err, 'No se pudo ejecutar el entrenamiento del modelo.'));
     } finally {
       setRetraining(false);
     }
@@ -64,7 +67,8 @@ export const PrediccionesPage: React.FC = () => {
 
   const handleExportCsv = () => {
     const target = itemsPorReponer.length > 0 ? itemsPorReponer : alertas;
-    const header = 'CodigoBarras,Producto,StockActual,PuntoReorden,Demanda7Dias,CoberturaDias,CompraSugerida,Nivel\n';
+    const header =
+      'CodigoBarras,Producto,StockActual,PuntoReorden,Demanda7Dias,CoberturaDias,CompraSugerida,Nivel\n';
     const rows = target
       .map((a) =>
         [
@@ -91,7 +95,6 @@ export const PrediccionesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 min-w-0">
-      {/* Cabecera y Acción de Reentrenamiento */}
       <div className="bg-[#141416] rounded-card border border-white/[0.08] p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -103,25 +106,57 @@ export const PrediccionesPage: React.FC = () => {
             </h2>
           </div>
           <p className="text-xs text-[#8E8E93] mt-1">
-            Pronósticos de demanda a 7 días calculados con modelo LightGBM local
+            Sugerencias de reposición calculadas de forma aislada fuera de la ruta crítica del POS
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRetrain}
-          disabled={retraining}
-          className="h-12 px-6 rounded-full bg-[#FF4A15] hover:bg-[#E63900] text-white text-xs font-extrabold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer self-stretch sm:self-auto justify-center"
-        >
-          <RefreshCw className={`w-4 h-4 ${retraining ? 'animate-spin' : ''}`} />
-          <span>{retraining ? 'Entrenando Modelo...' : 'Reentrenar Modelo (IA)'}</span>
-        </button>
+        {summary?.manual_training_enabled ? (
+          <button
+            type="button"
+            onClick={handleRetrain}
+            disabled={retraining}
+            className="h-12 px-6 rounded-full bg-[#FF4A15] hover:bg-[#E63900] text-white text-xs font-extrabold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer self-stretch sm:self-auto justify-center"
+          >
+            <RefreshCw className={`w-4 h-4 ${retraining ? 'animate-spin' : ''}`} />
+            <span>{retraining ? 'Entrenando Modelo...' : 'Reentrenar Modelo (IA)'}</span>
+          </button>
+        ) : (
+          <div className="px-4 py-2.5 rounded-full bg-[#1C1C1F] border border-white/[0.08] text-xs font-semibold text-[#8E8E93] flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#34D399]" />
+            <span>Entrenamiento por job batch aislado</span>
+          </div>
+        )}
       </div>
 
       {message && (
         <div className="p-4 bg-[#34D399]/15 border border-[#34D399]/30 rounded-2xl text-[#34D399] text-xs font-bold flex items-center gap-2">
           <BrainCircuit className="w-4 h-4 shrink-0" />
           <span>{message}</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-4 bg-[#FF4D6A]/15 border border-[#FF4D6A]/30 rounded-2xl text-[#FF4D6A] text-xs font-bold flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {summary && summary.estado_modelo === 'datos_sinteticos' && (
+        <div className="p-3.5 bg-[#FFD21F]/15 border border-[#FFD21F]/30 rounded-2xl text-[#FFD21F] text-xs font-semibold flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>
+            Aviso de laboratorio: estas proyecciones provienen de datos sintéticos de prueba y no representan ventas reales.
+          </span>
+        </div>
+      )}
+
+      {summary && summary.estado_modelo === 'desactualizado' && (
+        <div className="p-3.5 bg-[#FFD21F]/15 border border-[#FFD21F]/30 rounded-2xl text-[#FFD21F] text-xs font-semibold flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>
+            Las predicciones tienen {summary.antiguedad_horas ?? '?'} horas de antigüedad. Ejecute el lote batch programado para actualizarlas.
+          </span>
         </div>
       )}
 
@@ -142,14 +177,12 @@ export const PrediccionesPage: React.FC = () => {
         </>
       ) : (
         <>
-          {/* 3 Tarjetas KPI con Métricas Reales */}
           <PrediccionesKpiGrid
             summary={summary}
             reponerCount={itemsPorReponer.length}
             totalUnidadesReponer={totalUnidadesReponer}
           />
 
-          {/* Gráficos Analíticos Planos + Resumen Consolidado */}
           <PrediccionesCharts
             alertas={alertas}
             criticos={counts.critico}
@@ -161,7 +194,6 @@ export const PrediccionesPage: React.FC = () => {
         </>
       )}
 
-      {/* Tabla Inteligente con Prioridad, Buscador, CSV y Reposición Directa */}
       <PrediccionesTable
         alertas={alertas}
         loading={loading}
@@ -174,7 +206,6 @@ export const PrediccionesPage: React.FC = () => {
         onOpenReponer={(item) => setReponerItem(item)}
       />
 
-      {/* Modal de Reposición Directa al Kardex */}
       <ReposicionRapidaModal
         item={reponerItem}
         onClose={() => setReponerItem(null)}

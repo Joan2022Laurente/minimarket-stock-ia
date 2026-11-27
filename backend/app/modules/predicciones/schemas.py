@@ -1,9 +1,9 @@
 """
 backend/app/modules/predicciones/schemas.py
-Esquemas Pydantic para reportes de alertas predictivas de inventario.
+Esquemas Pydantic para alertas predictivas, estado real del modelo e indicadores sin valores ficticios.
 """
-from typing import List, Optional, Dict, Any
 from decimal import Decimal
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel
 
 
@@ -30,6 +30,10 @@ class PrediccionesSummary(BaseModel):
     wape_score: Optional[float] = None
     mae_score: Optional[float] = None
     ultimo_entrenamiento: Optional[str] = None
+    estado_modelo: Literal["disponible", "sin_entrenar", "desactualizado", "datos_sinteticos"] = "sin_entrenar"
+    antiguedad_horas: Optional[float] = None
+    origen_datos: Optional[str] = None
+    manual_training_enabled: bool = False
     alertas: List[PrediccionItem] = []
 
 
@@ -41,3 +45,4 @@ class TriggerPipelineResponse(BaseModel):
     alertas_resumen: Dict[str, int]
     s3_backup_success: bool
     timestamp: str
+    data_source: str = "postgresql"

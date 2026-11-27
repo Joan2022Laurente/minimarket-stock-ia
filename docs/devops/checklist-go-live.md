@@ -1,20 +1,24 @@
 # Checklist de go-live
 
-**Decisión NO-GO para producción.** INIT-009A corresponde a la entrega académica local. El backend mantiene el bloqueo productivo con código 78.
+**Decisión vigente: NO-GO para producción pública.**
+`INIT-001` cerró en laboratorio local los bloqueos de código de aplicación, autenticación persistente, permisos SQL/`app_runtime`, RLS, readiness (`/ready`), aislamiento de objetos/comprobantes, endurecimiento de contenedores y validación real de arranque (`EX_CONFIG=78` ante configuraciones inseguras). Sin embargo, el despliegue productivo continúa **bloqueado** hasta completar la integración con infraestructura Cloud autorizada, ejecutar la migración `004_auth_runtime_access.sql` y el bootstrap administrativo en Supabase real, publicar y escanear los digests candidatos en GHCR y contar con aprobación formal del equipo.
 
-| Control | Estado | Evidencia o acción pendiente |
+| Control | Estado | Evidencia local y acción pendiente para producción |
 |---|---|---|
-| INIT-001 y autorización | BLOCKED | Retirar credenciales demo/genéricas con aprobación de Desarrollo; validar login persistente, RBAC, aislamiento de tickets y autorización por rol. |
-| JWT, persistencia y readiness | BLOCKED | Secreto administrado, PostgreSQL obligatorio y sin fallback; probar /ready y que caja falle ante pérdida de conexión. Validar permisos SQL y RLS efectivos. |
-| EC2 y arquitectura | BLOCKED | Aprobar región, AMI, tamaño, plataforma nativa y capacidad EBS. |
-| Security Groups y acceso | BLOCKED | Cotejar entrada, salida, método SSH/SSM y administración privada. |
-| IAM y buckets privados | BLOCKED | Verificar perfil, cifrado, bloqueo público, versionado y permisos por prefijo. |
-| GHCR y CI | BLOCKED | Dos digests verificables, CI de ese SHA en main, entorno protegido, artefacto y aprobación. |
-| Escaneo y revisión | BLOCKED | Revisar cada hallazgo vigente y volver a escanear los digests candidatos. |
-| DNS y HTTPS | BLOCKED | Usar dominio autorizado y verificar TLS, redirección y renovación. |
-| Monitoreo y notificación | BLOCKED | Validar Linux nativo, canal aprobado y alerta externa ante caída de la instancia. |
-| Respaldo, restauración y rollback | BLOCKED | Validar S3 y restauración remota; medir RPO/RTO y revisar compatibilidad del esquema para rollback. |
-| Timers y ALT-06 | BLOCKED | Comprobar timers EC2 y activar ALT-06 tras respaldo válido y aprobación. |
-| Aprobación del equipo | PENDIENTE | Cloud, Desarrollo y DevOps aprueban ventana, evidencias finales y responsable de reversión. |
+| INIT-001 — Autenticación, credenciales y RBAC (código local) | PASS (local) | Credenciales demo/genéricas y registro público eliminados en producción; hashes `PBKDF2-HMAC-SHA256` (`310 000` iteraciones en local; pendiente elevar a `600 000` iteraciones según OWASP en integración productiva) en `app_auth.credenciales`; CLI interno `app.cli.bootstrap_users`; aislamiento RBAC y de tickets/comprobantes entre cajeros verificado en PostgreSQL desechable. [Reporte INIT-001](INIT-001-remediacion-bloqueos.md) · [ADR 0004](../adrs/0004-autenticacion-jwt-y-acceso-runtime-postgresql.md) |
+| Endurecimiento PBKDF2 OWASP (`600 000` iteraciones) | PENDIENTE | Actualizar `PBKDF2-HMAC-SHA256` de `310 000` a `600 000` iteraciones en integración productiva (con rotación transparente vía `needs_rehash`) y medir costo en `t3.small`. [Handoff INIT-001](INIT-001-handoff-produccion.md) |
+| INIT-001 — JWT, persistencia fail-closed, `/ready` y RLS efectivo (código local) | PASS (local) | `minimarket-entrypoint` valida entorno real (`EX_CONFIG=78` sin bypass); `APP_DB_MODE=postgres` obligatorio sin fallback a memoria; `/health` (`200`) separado de `/ready` (`200`/`503`) con recuperación automática; rol `app_runtime` (`NOSUPERUSER`, `NOBYPASSRLS`) y políticas RLS validadas. [Evidencias INIT-001](evidencias/init-001/) |
+| Migración `004`, TLS `verify-full` y bootstrap en Supabase real | BLOCKED | Respaldar instancia objetivo, aplicar `db/migrations/004_auth_runtime_access.sql`, configurar conexión con `sslmode=verify-full` verificando el certificado CA de Supabase, definir claves de `app_runtime` / `app_user_admin` y aprovisionar el administrador y los dos cajeros reales mediante `bootstrap_users`. |
+| EC2 y arquitectura | BLOCKED | Aprobar región (`us-east-2`), AMI Ubuntu 24.04 LTS, tipo (`t3.small` AMD64 o plataforma aprobada), `IMDSv2 HopLimit=2` y capacidad EBS cifrada. |
+| Security Groups y acceso | BLOCKED | Cotejar reglas de entrada/salida, método administrativo privado (SSM/SSH restringido) y puertos internos en loopback. |
+| IAM y buckets S3 privados | BLOCKED | Verificar IAM Instance Profile (cero llaves estáticas AWS), cifrado, bloqueo de acceso público, versionado y separación de `AWS_S3_OBJECTS_BUCKET` y `AWS_S3_BACKUP_BUCKET`. |
+| GHCR y CI en `main` | BLOCKED | Fusionar con permisos aprobados, obtener dos digests inmutables desde `main`, verificar artefacto `release.json` y entorno protegido en GitHub. |
+| Evaluación formal de las `54` HIGH residuales y escaneo GHCR | PENDIENTE | `DS-0002` (Nginx root) corregido en local (`0 CRITICAL, 0 HIGH` en frontend); evaluar formalmente las `54` ocurrencias `HIGH` residuales del backend y volver a escanear los digests finales publicados en GHCR antes de promover. [Trivy INIT-001](evidencias/init-001/trivy-resumen.json) |
+| Pruebas E2E y rendimiento sobre versión integrada | BLOCKED | Repetir suite Playwright E2E y pruebas de rendimiento k6 (`P95 < 1 s`) sobre la versión integrada real (EC2 `us-east-2` + Caddy TLS + S3 + Supabase `us-east-1`). |
+| DNS y HTTPS | BLOCKED | Configurar dominio autorizado en Cloudflare/Caddy y verificar emisión TLS, redirección HTTPS y cabeceras en borde real. |
+| Monitoreo y notificación externa | BLOCKED | Validar stack en Linux nativo EC2, configurar canal real de alertas y monitoreo externo ante caída de la instancia. |
+| Respaldo S3 real, restauración y rollback | BLOCKED | Validar `backup.sh`/`restore.sh` contra S3 real e instancia desechable (incluyendo `app_auth.credenciales`), medir RPO/RTO reales y confirmar compatibilidad de esquema para rollback. |
+| Timers systemd y ALT-06 | BLOCKED | Comprobar `buenvecino-backup.timer` y `buenvecino-healthcheck.timer` en EC2 y despausar `ALT-06` únicamente tras el primer respaldo válido en S3. |
+| Aprobación formal del equipo | PENDIENTE | Cloud, Desarrollo y DevOps aprueban ventana de corte, evidencias integrales y responsable de reversión. |
 
-[Resultados locales](INIT-009-validacion-final.md) · [Contrato AWS](../../infra/aws/README.md)
+[Remediación INIT-001](INIT-001-remediacion-bloqueos.md) · [Handoff Producción](INIT-001-handoff-produccion.md) · [Configuración de Entornos](../configuracion-entornos.md) · [Resultados locales DevOps](INIT-009-validacion-final.md) · [Contrato AWS](../../infra/aws/README.md)

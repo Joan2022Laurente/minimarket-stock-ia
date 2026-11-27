@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Ejecutar como postgres, dentro del contenedor aislado de INIT-005.
+# Ejecutar como postgres, dentro del contenedor aislado de continuidad.
 set -Eeuo pipefail
 umask 077
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 source_db=buenvecino_init005_source
 target_db=buenvecino_restore_init005
+legacy_source_db=buenvecino_legacy_source
+legacy_target_db=buenvecino_restore_legacy
 wrong_db=buenvecino_restore_unmarked
 [[ -f /lab/.buenvecino-init005 && -f /collector/.buenvecino-init005-fixture ]] || {
     printf '%s\n' 'Se requiere el contenedor y el directorio textfile exclusivos del ensayo.' >&2
@@ -21,8 +23,12 @@ pg=(psql -X -w -v ON_ERROR_STOP=1 -h /var/run/postgresql -U postgres)
 
 for file in "$root"/deploy/scripts/*.sh "$root"/deploy/tests/*.sh; do bash -n "$file"; done
 printf '%s\n' 'PASS bash -n'
-"${pg[@]}" -d postgres -c 'CREATE ROLE authenticated NOLOGIN;' >/dev/null
-for db in "$source_db" "$target_db" "$wrong_db"; do
+"${pg[@]}" -d postgres <<'SQL' >/dev/null
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE app_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE app_user_admin NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOREPLICATION NOBYPASSRLS;
+SQL
+for db in "$source_db" "$target_db" "$legacy_source_db" "$legacy_target_db" "$wrong_db"; do
     createdb -h /var/run/postgresql -U postgres "$db"
     "${pg[@]}" -d "$db" <<'SQL' >/dev/null
 CREATE SCHEMA auth;
@@ -32,13 +38,47 @@ done
 "${pg[@]}" -d postgres <<'SQL' >/dev/null
 COMMENT ON DATABASE buenvecino_init005_source IS 'buenvecino-init005:source';
 COMMENT ON DATABASE buenvecino_restore_init005 IS 'buenvecino-init005:disposable';
+COMMENT ON DATABASE buenvecino_legacy_source IS 'buenvecino-init005:source';
+COMMENT ON DATABASE buenvecino_restore_legacy IS 'buenvecino-init005:disposable';
 SQL
+
+# 1. Compatibilidad retroactiva: respaldar y restaurar una base con el esquema anterior (001..003)
+for migration in "$root"/db/migrations/001_*.sql "$root"/db/migrations/002_*.sql "$root"/db/migrations/003_*.sql; do
+    "${pg[@]}" -q -d "$legacy_source_db" -f "$migration" >/dev/null 2>&1
+done
+"${pg[@]}" -q -d "$legacy_source_db" <<'SQL' >/dev/null
+INSERT INTO perfiles(id,nombre,email,rol)
+VALUES ('00000000-0000-4000-8000-000000000099','Fixture Legacy','legacy@example.invalid','cajero');
+INSERT INTO categorias(nombre) VALUES ('Categoría legacy');
+INSERT INTO proveedores(ruc,razon_social) VALUES ('00000000099','Proveedor legacy');
+INSERT INTO productos(codigo_barras,nombre,categoria_id,proveedor_id,precio_costo,precio_venta,stock_actual)
+VALUES ('LEGACY-TEST','Producto legacy',1,1,2,5,10);
+SELECT registrar_venta('LEGACY-TICKET','00000000-0000-4000-8000-000000000099','Caja legacy',
+                      'efectivo',20,'[{"producto_id":1,"cantidad":1}]');
+SQL
+BACKUP_FIXTURE_SOURCE_DB=$legacy_source_db "${backup[@]}" --storage fixture
+legacy_key=$(find "$BACKUP_FIXTURE_DIR/backups/daily" -name '*.dump' -print -quit)
+legacy_key=${legacy_key#"$BACKUP_FIXTURE_DIR/"}
+read -r _ legacy_sha _ _ _ legacy_ver _ < "$BACKUP_FIXTURE_DIR/$legacy_key.meta"
+[[ -n $legacy_sha ]]
+"${restore[@]}" --storage fixture --key "$legacy_key" --version "$legacy_ver" \
+    --target-db "$legacy_target_db" --confirm "$legacy_target_db"
+rm -rf -- "$BACKUP_FIXTURE_DIR/backups" "$BACKUP_WORK_DIR/last-verified-week"
+printf '%s\n' 'PASS compatibilidad de restauración del esquema anterior (001..003)'
+
+# 2. Esquema actual completo (001..004 con app_auth.credenciales y rol runtime)
 for migration in "$root"/db/migrations/*.sql; do
     "${pg[@]}" -q -d "$source_db" -f "$migration" >/dev/null 2>&1
 done
 "${pg[@]}" -q -d "$source_db" <<'SQL' >/dev/null
-INSERT INTO perfiles(id,nombre,email,rol)
-VALUES ('00000000-0000-4000-8000-000000000005','Fixture INIT-005','fixture@example.invalid','cajero');
+SELECT app_auth.admin_provision_user(
+    '00000000-0000-4000-8000-000000000005'::uuid,
+    'Fixture INIT-005',
+    'fixture@example.invalid',
+    'cajero',
+    'pbkdf2_sha256$310000$0123456789abcdef0123456789abcdef$0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    1::smallint
+);
 INSERT INTO categorias(nombre) VALUES ('Categoría fixture');
 INSERT INTO proveedores(ruc,razon_social) VALUES ('00000000005','Proveedor fixture');
 INSERT INTO productos(codigo_barras,nombre,categoria_id,proveedor_id,precio_costo,precio_venta,stock_actual)
@@ -99,6 +139,7 @@ expect 3 destino-con-objetos "${restore_point[@]}" --target-db "$target_db" --co
 compare() {
     "${pg[@]}" -At -d "$1" <<'SQL'
 SELECT 'perfiles='||count(*) FROM perfiles UNION ALL
+SELECT 'credenciales='||count(*) FROM app_auth.credenciales UNION ALL
 SELECT 'categorias='||count(*) FROM categorias UNION ALL
 SELECT 'proveedores='||count(*) FROM proveedores UNION ALL
 SELECT 'productos='||count(*) FROM productos UNION ALL
@@ -111,6 +152,7 @@ FROM ventas v JOIN detalle_ventas d ON d.venta_id=v.id
 JOIN productos p ON p.id=d.producto_id
 JOIN movimientos_inventario m ON m.referencia_id=v.id AND m.producto_id=p.id
 JOIN perfiles u ON u.id=v.usuario_id
+JOIN app_auth.credenciales c ON c.usuario_id=u.id
 WHERE v.numero_ticket='INIT005-TICKET' AND d.cantidad=2 AND v.total=10
   AND p.stock_actual=8 AND m.stock_posterior=8 AND m.cantidad=-2;
 SELECT 'ventas_id_seq='||last_value||':'||is_called FROM public.ventas_id_seq;
@@ -120,19 +162,23 @@ SQL
 }
 before=$(compare "$source_db")
 after=$(compare "$target_db")
-[[ $before == "$after" && $after == *'ticket_relacionado=1'* && $after == *'ventas_id_seq=1:true'* ]]
-printf 'PASS conteos_origen_igual_destino\n%s\n' "$after"
+[[ $before == "$after" && $after == *'credenciales=1'* && $after == *'ticket_relacionado=1'* && $after == *'ventas_id_seq=1:true'* ]]
+printf 'PASS conteos_origen_igual_destino (incluye app_auth.credenciales)\n%s\n' "$after"
+
 functional=$("${pg[@]}" -At -d "$target_db" <<'SQL'
 BEGIN;
-SELECT 'venta_funcional='||((registrar_venta('INIT005-RESTORE-CHECK','00000000-0000-4000-8000-000000000005',
+SET LOCAL ROLE app_runtime;
+SELECT set_config('app.current_user_id', '00000000-0000-4000-8000-000000000005', true);
+SELECT 'login_challenge='||(count(*) = 1) FROM app_auth.get_login_challenge('fixture@example.invalid');
+SELECT 'venta_funcional='||((registrar_venta('AUTO','00000000-0000-4000-8000-000000000005',
        'Caja fixture','tarjeta',NULL,'[{"producto_id":1,"cantidad":1}]')->>'venta_id')::integer > 1);
 ROLLBACK;
 SQL
 )
+grep -Fx 'login_challenge=true' <<< "$functional"
 grep -Fx 'venta_funcional=true' <<< "$functional"
 
-# Un siguiente éxito en la misma semana actualiza el diario y reutiliza el
-# punto semanal verificado, preservando todos los objetos previos.
+# Un siguiente éxito en la misma semana actualiza el diario y reutiliza el punto semanal verificado.
 "${backup[@]}" --storage fixture
 [[ $(find "$BACKUP_FIXTURE_DIR/backups/daily" -name '*.dump' | wc -l) == 2 &&
    $(find "$BACKUP_FIXTURE_DIR/backups/weekly" -name '*.dump' | wc -l) == 1 ]]

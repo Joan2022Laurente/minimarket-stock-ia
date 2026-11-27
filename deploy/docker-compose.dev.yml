@@ -11,9 +11,11 @@ services:
       context: ../backend
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
+      APP_DB_MODE: ${APP_DB_MODE:-memory}
+      FILE_STORAGE_MODE: ${FILE_STORAGE_MODE:-local}
       # El laboratorio usa los fixtures existentes aunque el shell tenga otra DSN.
       DATABASE_URL: ""
-      AWS_S3_BACKUP_BUCKET: minimarket-local-fixtures
+      AWS_S3_OBJECTS_BUCKET: minimarket-local-objects-fixtures
       AWS_EC2_METADATA_DISABLED: "true"
       AWS_SHARED_CREDENTIALS_FILE: /dev/null
       AWS_CONFIG_FILE: /dev/null

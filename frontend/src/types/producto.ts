@@ -14,7 +14,7 @@ export interface Producto {
   categoria_nombre?: string;
   proveedor_id?: number;
   proveedor_nombre?: string;
-  precio_costo: number;
+  precio_costo?: number;
   precio_venta: number;
   stock_actual: number;
   stock_minimo: number;

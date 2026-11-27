@@ -1,10 +1,10 @@
 """
 backend/app/modules/ventas/schemas.py
-Esquemas Pydantic para registro de venta atómica e historial de tickets.
+Esquemas Pydantic para registro de venta atómica, idempotencia e historial de tickets.
 """
-from typing import List, Optional
-from decimal import Decimal
 from datetime import datetime
+from decimal import Decimal
+from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -17,6 +17,12 @@ class VentaCreate(BaseModel):
     metodo_pago: str = Field(..., pattern="^(efectivo|tarjeta|yape_plin)$")
     monto_pagado: Optional[Decimal] = Field(None, ge=0)
     items: List[VentaItemCreate] = Field(..., min_length=1)
+    idempotency_key: Optional[str] = Field(
+        default=None,
+        min_length=8,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_.:-]+$",
+    )
 
 
 class VentaResponse(BaseModel):
@@ -30,6 +36,7 @@ class VentaResponse(BaseModel):
     vuelto: Decimal
     items_procesados: int
     created_at: datetime
+    idempotent_replay: bool = False
 
 
 class VentaDetalleItem(BaseModel):

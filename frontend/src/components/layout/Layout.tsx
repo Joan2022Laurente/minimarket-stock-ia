@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   Sparkles,
   LogOut,
   ShoppingCart,
@@ -11,7 +12,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useCartStore } from '../../stores/useCartStore';
 
 export const Layout: React.FC = () => {
-  const { user, logout } = useAuthStore();
+  const { user, logout, serviceUnavailable } = useAuthStore();
   const { getItemsCount } = useCartStore();
   const navigate = useNavigate();
 
@@ -31,10 +32,20 @@ export const Layout: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0A0A0C] text-white flex flex-col antialiased overflow-x-hidden selection:bg-[#FF4A15] selection:text-white">
-      {/* Top Header Limpio y Sólido */}
+      {serviceUnavailable && (
+        <div
+          role="status"
+          className="bg-[#FFD21F]/15 border-b border-[#FFD21F]/30 px-4 py-2 text-center text-xs font-bold text-[#FFD21F] flex items-center justify-center gap-2"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>
+            Servicio de datos temporalmente no disponible (HTTP 503). Su sesión activa y los productos del carrito se conservan.
+          </span>
+        </div>
+      )}
+
       <header className="sticky top-0 z-40 px-4 sm:px-6 pt-4 pb-2 bg-[#0A0A0C]">
         <div className="max-w-[1520px] mx-auto flex items-center justify-between gap-4">
-          {/* Nombre del Minimarket */}
           <div className="flex items-baseline gap-1.5 shrink-0">
             <span className="font-extrabold text-base sm:text-lg tracking-tight text-white font-sans">
               El Buen Vecino
@@ -42,7 +53,6 @@ export const Layout: React.FC = () => {
             <span className="text-[11px] text-[#8E8E93] font-mono hidden sm:inline">POS</span>
           </div>
 
-          {/* Navegación Central en Píldora */}
           <nav className="flex items-center gap-1 bg-[#141416] p-1.5 rounded-full border border-white/[0.08] overflow-x-auto">
             {navItems.map((item) => (
               <NavLink
@@ -66,9 +76,7 @@ export const Layout: React.FC = () => {
             ))}
           </nav>
 
-          {/* Información Real de Sesión y Salida */}
           <div className="flex items-center gap-2.5 shrink-0">
-            {/* Chip de Usuario */}
             <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#141416] border border-white/[0.08] text-xs">
               <span className="font-bold text-white">{user?.nombre}</span>
               <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-[#1C1C1F] text-[#8E8E93]">
@@ -76,7 +84,6 @@ export const Layout: React.FC = () => {
               </span>
             </div>
 
-            {/* Botón Salir Funcional */}
             <button
               onClick={handleLogout}
               title="Cerrar sesión"
@@ -89,7 +96,6 @@ export const Layout: React.FC = () => {
         </div>
       </header>
 
-      {/* Contenido Principal */}
       <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 min-w-0">
         <Outlet />
       </main>

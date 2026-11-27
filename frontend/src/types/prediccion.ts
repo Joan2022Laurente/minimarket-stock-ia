@@ -18,8 +18,12 @@ export interface PrediccionesSummary {
   criticos: number;
   advertencias: number;
   optimos: number;
-  wape_score?: number;
-  mae_score?: number;
-  ultimo_entrenamiento?: string;
+  wape_score?: number | null;
+  mae_score?: number | null;
+  ultimo_entrenamiento?: string | null;
+  estado_modelo?: 'disponible' | 'sin_entrenar' | 'desactualizado' | 'datos_sinteticos';
+  antiguedad_horas?: number | null;
+  origen_datos?: string | null;
+  manual_training_enabled?: boolean;
   alertas: PrediccionItem[];
 }
