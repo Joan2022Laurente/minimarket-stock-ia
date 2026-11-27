@@ -51,7 +51,7 @@ def read_yaml(file: Path):
 def check_secrets(files, context: str) -> None:
     issues = 0
     for file in files:
-        if SENSITIVE_FILENAME.search(file.name) and file.name != ".env.example":
+        if SENSITIVE_FILENAME.search(file.name) and not re.fullmatch(r"\.env(?:\.[a-z0-9_-]+)?\.example", file.name):
             issues += 1
         elif file.suffix.lower() not in {".png", ".jpg", ".webp", ".ico", ".pdf", ".woff", ".woff2"}:
             issues += int(bool(SECRET_PATTERN.search(file.read_bytes())))

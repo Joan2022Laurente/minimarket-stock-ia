@@ -4,12 +4,13 @@ WORKDIR /build
 ENV VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential libpq-dev libgomp1 \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends build-essential libpq-dev libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./
 RUN python -m venv "$VIRTUAL_ENV" \
+    && python -m pip install --no-cache-dir --upgrade "pip>=26.2.0" "setuptools>=84.1.0" \
     && python -m pip install --no-cache-dir -r requirements.txt \
     && python -m pip check \
     && python -m pip freeze
@@ -22,8 +23,11 @@ ENV VIRTUAL_ENV=/opt/venv \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-RUN apt-get update && apt-get install -y --no-install-recommends libpq5 libgomp1 \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends libpq5 libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
+    && /usr/local/bin/python -m pip install --no-cache-dir --upgrade "pip>=26.2.0" "setuptools>=84.1.0" \
+    && rm -rf /usr/local/lib/python3.12/ensurepip \
     && groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser
 
@@ -51,6 +55,8 @@ RUN python -m pip install --no-cache-dir -r /tmp/requirements/requirements-dev.t
 COPY tests/ /app/tests/
 USER appuser
 ENV ENVIRONMENT=test \
+    APP_DB_MODE=memory \
+    FILE_STORAGE_MODE=local \
     DATABASE_URL="" \
     AWS_EC2_METADATA_DISABLED=true \
     ML_MODEL_PATH=/tmp/minimarket-ml/model_latest.joblib \

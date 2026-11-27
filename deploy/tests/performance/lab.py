@@ -119,7 +119,8 @@ class Lab:
 
 def functional(lab):
     checked("/api/v1/productos", 401)
-    for path in ("/ready", "/metrics", "/uploads/fixture"):
+    checked("/ready", 200)
+    for path in ("/metrics", "/uploads/fixture"):
         checked(path, 404)
     admin = auth(checked("/api/v1/auth/login", payload=credentials())["access_token"])
     fixture_id = uuid4().hex[:12]

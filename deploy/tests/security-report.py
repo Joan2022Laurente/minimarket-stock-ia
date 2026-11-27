@@ -44,6 +44,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--project", default="buenvecino-init009")
     args = parser.parse_args()
     summary = {"utc": datetime.now(UTC).isoformat(), "reports": {}}
     findings = []
@@ -53,7 +54,7 @@ def main():
             raise ValueError("Formato de Trivy inesperado")
         report = {}
         if component != "frontend-lock":
-            tag = f"minimarket-{component}:buenvecino-init009"
+            tag = f"minimarket-{component}:{args.project}"
             image = json.loads(subprocess.check_output(["docker", "image", "inspect", tag]))[0]
             with tarfile.open(args.reports.parent / f"{component}.docker.tar") as archive:
                 index = json.load(archive.extractfile("index.json"))["manifests"]

@@ -33,12 +33,14 @@ services:
     logging: *rotated-logs
     environment:
       ENVIRONMENT: production
+      APP_DB_MODE: ${APP_DB_MODE:-postgres}
+      FILE_STORAGE_MODE: ${FILE_STORAGE_MODE:-s3}
       API_V1_STR: /api/v1
       SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY en el archivo de entorno del laboratorio}
       DATABASE_URL: ${DATABASE_URL:-}
       ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-["http://localhost:8080"]}'
-      AWS_REGION: ${AWS_REGION:-us-east-1}
-      AWS_S3_BACKUP_BUCKET: ${AWS_S3_BACKUP_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      AWS_S3_OBJECTS_BUCKET: ${AWS_S3_OBJECTS_BUCKET:-}
       ML_MODEL_PATH: ${ML_MODEL_PATH:-/app/app/ml/artifacts/model_latest.joblib}
       ML_METADATA_PATH: ${ML_METADATA_PATH:-/app/app/ml/artifacts/model_metadata.json}
     volumes:

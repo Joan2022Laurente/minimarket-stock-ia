@@ -82,10 +82,14 @@ def fixture_images(root, lab, registry_name, release_id, mode):
             (context / "index.html").write_text(
                 f'<html><body><div id="root">{release_id}</div><script src="/assets/fixture.js"></script></body></html>', encoding="ascii")
             shutil.copyfile(ROOT / "frontend/nginx.conf", context / "nginx.conf")
-            recipe = (f"FROM {base}\nCOPY index.html /usr/share/nginx/html/index.html\n"
-                      "COPY nginx.conf /etc/nginx/conf.d/default.conf\n"
+            recipe = (f"FROM {base}\n"
+                      "RUN sed -i -e '/^[[:space:]]*user[[:space:]]/d' -e 's,/var/run/nginx\\.pid,/tmp/nginx.pid,g' -e 's,/run/nginx\\.pid,/tmp/nginx.pid,g' /etc/nginx/nginx.conf "
+                      "&& mkdir -p /var/cache/nginx /var/log/nginx && chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /usr/share/nginx/html\n"
+                      "COPY --chown=nginx:nginx index.html /usr/share/nginx/html/index.html\n"
+                      "COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf\n"
+                      "USER nginx\n"
                       "HEALTHCHECK --interval=1s --timeout=1s --retries=4 "
-                      "CMD [\"wget\",\"-qO\",\"/dev/null\",\"http://127.0.0.1/index.html\"]\n")
+                      "CMD [\"wget\",\"-qO\",\"/dev/null\",\"http://127.0.0.1:8080/index.html\"]\n")
         (context / "Dockerfile").write_text(recipe, encoding="ascii")
         tag = f'{lab["registry"]}/init008/{part}:{release_id}'
         docker("build", "--network", "none", "--provenance=false", "--label", f'{OWNER_LABEL}={lab["owner"]}',

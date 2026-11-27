@@ -35,7 +35,10 @@ unset PGPASSWORD PGSERVICE PGHOSTADDR PGOPTIONS
 if [[ $storage == fixture ]]; then
     [[ -f $MONITORING_TEXTFILE_DIR/.buenvecino-init005-fixture ]] ||
         fail 3 'El directorio textfile fixture debe estar marcado y ser exclusivo de INIT-005.'
-    dsn='host=/var/run/postgresql port=5432 dbname=buenvecino_init005_source user=postgres connect_timeout=5'
+    source_name=${BACKUP_FIXTURE_SOURCE_DB:-buenvecino_init005_source}
+    [[ $source_name =~ ^buenvecino_(init005|legacy)_source$ ]] ||
+        fail 2 'Nombre de origen fixture no permitido.'
+    dsn="host=/var/run/postgresql port=5432 dbname=$source_name user=postgres connect_timeout=5"
     marker=$(timeout 10 psql -XAtw --dbname="$dsn" -c "
         SELECT shobj_description(oid,'pg_database') FROM pg_database
         WHERE datname=current_database() AND inet_server_addr() IS NULL;" 2>/dev/null) ||
@@ -58,6 +61,9 @@ else
     [[ $tls == t ]] || fail 3 'El servicio PostgreSQL del respaldo remoto requiere TCP con TLS.'
 fi
 
+has_app_auth=$(timeout 10 psql -XAtw --dbname="$dsn" -c "SELECT to_regnamespace('app_auth') IS NOT NULL;" 2>/dev/null) ||
+    fail 4 'No se pudo inspeccionar los esquemas de origen.'
+
 exec 9>"$BACKUP_WORK_DIR/backup.lock"
 flock -n 9 || fail 3 'Ya se está ejecutando un respaldo.'
 scratch=$(mktemp -d -- "$BACKUP_WORK_DIR/backup.XXXXXXXX") || fail 4 'No se pudo reservar un directorio temporal.'
@@ -79,13 +85,22 @@ day=$(TZ=$zone date -d "@$captured_epoch" +%F)
 week=$(TZ=$zone date -d "@$captured_epoch" +%G-W%V)
 id=$stamp-${scratch##*.}
 
+schema_args=(--schema=public)
+if [[ $has_app_auth == t ]]; then
+    schema_args+=(--schema=app_auth)
+fi
+
 start=$(milliseconds)
-timeout 900 pg_dump --no-password --format=custom --schema=public --no-owner --no-privileges \
+timeout 900 pg_dump --no-password --format=custom "${schema_args[@]}" --no-owner --no-privileges \
     --lock-wait-timeout=10s --file="$file" --dbname="$dsn" >/dev/null 2>&1 ||
     fail 4 'Falló la exportación PostgreSQL.'
 log "exportacion_ms=$(( $(milliseconds) - start ))"
 start=$(milliseconds)
 validate_archive "$file" "$scratch/toc" || fail 4 'Dump vacío, inválido o sin objetos esenciales.'
+if [[ $has_app_auth == t ]]; then
+    grep -Eq "^[0-9]+; [0-9]+ [0-9]+ SCHEMA - app_auth " "$scratch/toc" ||
+        fail 4 'El respaldo omitió el esquema privado app_auth.'
+fi
 size=$(archive_size "$file")
 sha=$(archive_hash "$file")
 log "validacion_ms=$(( $(milliseconds) - start )) bytes=$size sha256=$sha captura_utc=$captured"
