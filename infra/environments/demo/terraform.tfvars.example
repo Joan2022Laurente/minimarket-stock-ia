@@ -1,0 +1,13 @@
+# Copiar como terraform.tfvars (ignorado) y usar el ID confirmado en la consola.
+expected_account_id = ""
+
+aws_region        = "us-east-2"
+aws_profile       = "buenvecino-tf"
+availability_zone = "us-east-2a"
+environment       = "Demo"
+
+vpc_cidr            = "10.42.0.0/16"
+public_subnet_cidr  = "10.42.1.0/24"
+private_subnet_cidr = "10.42.2.0/24"
+
+additional_tags = {}

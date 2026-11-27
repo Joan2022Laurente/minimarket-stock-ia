@@ -75,9 +75,16 @@ test-results/
 .terraform/
 *.tfstate
 *.tfstate.*
+*.tfplan
+*.tfplan.json
+*.plan.json
+infra/**/plan.json
+infra/**/tfplan.json
+.terraform.tfstate.lock.info
 crash.log
 crash.*.log
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
 override.tf
 override.tf.json
